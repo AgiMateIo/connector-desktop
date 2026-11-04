@@ -303,6 +303,32 @@ class TestPluginBase:
 
         assert (plugin_dir / "config.json").read_text().endswith("\n")
 
+    def test_validate_config_data_leaves_the_live_config_untouched(self, tmp_path):
+        """A candidate config is validated without replacing the live one."""
+
+        class ConcretePlugin(PluginBase):
+            @property
+            def name(self):
+                return "Test"
+
+            async def initialize(self):
+                pass
+
+            async def shutdown(self):
+                pass
+
+            def validate_config(self):
+                return self._config.get("value") == 1, "value must be 1"
+
+        plugin = ConcretePlugin(tmp_path / "test_plugin")
+        plugin._config = {"value": 1}
+
+        valid, error = plugin.validate_config_data({"value": 2})
+
+        assert valid is False
+        assert error == "value must be 1"
+        assert plugin._config == {"value": 1}
+
     def test_get_config(self, tmp_path):
         """Test get_config() method."""
         plugin_dir = tmp_path / "test_plugin"

@@ -9,6 +9,7 @@ layout down to a single line, which read as an empty config.
 import json
 import os
 import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -48,9 +49,13 @@ class TestCollapsedCard:
         assert card.config_edit.isHidden()
         assert card.configure_btn.text() == "Configure"
 
+    def test_the_editor_hides_the_enabled_key(self, card):
+        # enabled belongs to the switch, so it cannot conflict with the text.
+        assert json.loads(card.config_edit.toPlainText()) == {"answer": 42}
+
     def test_the_summary_names_the_config_size(self, card):
-        # Pretty-printed: "{" + two entries + "}".
-        assert card.summary_label.text() == "Configuration · 4 lines"
+        # enabled is the switch, not part of the editable config.
+        assert card.summary_label.text() == "Configuration · 3 lines"
 
     def test_the_summary_follows_edits(self, card):
         card.config_edit.setPlainText('{\n  "answer": 43\n}')
@@ -143,6 +148,56 @@ class TestSaving:
         card.save_config()
 
         assert seen == []
+        card.deleteLater()
+
+    def test_saving_refreshes_the_editor_without_enabled(self, card, config_path):
+        card.config_edit.setPlainText('{"enabled": true, "answer": 43}')
+        card.enabled_check.setChecked(False)
+
+        card.save_config()
+
+        assert json.loads(card.config_edit.toPlainText()) == {"answer": 43}
+        assert json.loads(config_path.read_text())["enabled"] is False
+
+    def test_non_object_json_is_rejected(self, card, config_path):
+        card.config_edit.setPlainText("[1, 2]")
+
+        with patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
+            card.save_config()
+
+        warning.assert_called_once()
+        assert json.loads(config_path.read_text()) == {
+            "enabled": True,
+            "answer": 42,
+        }
+
+    def test_validator_sees_the_config_before_enabled_is_added(self, config_path):
+        from ui.settings import PluginConfigWidget
+
+        seen = []
+
+        def validator(config):
+            seen.append(dict(config))
+            return False, "answer must be positive"
+
+        card = PluginConfigWidget(
+            "file_watcher",
+            "File Watcher",
+            config_path,
+            validator=validator,
+        )
+        card.enabled_check.setChecked(False)
+
+        with patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
+            card.save_config()
+
+        assert seen == [{"answer": 42}]
+        assert "enabled" not in seen[0]
+        warning.assert_called_once()
+        assert json.loads(config_path.read_text()) == {
+            "enabled": True,
+            "answer": 42,
+        }
         card.deleteLater()
 
 

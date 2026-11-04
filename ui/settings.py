@@ -353,6 +353,7 @@ class SettingsWindow(QDialog):
                 plugin.config_path,
                 theme=self._theme,
                 on_saved=self._on_plugin_config_saved,
+                validator=plugin.validate_config_data,
             )
             self.trigger_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
@@ -373,6 +374,7 @@ class SettingsWindow(QDialog):
                 plugin.config_path,
                 theme=self._theme,
                 on_saved=self._on_plugin_config_saved,
+                validator=plugin.validate_config_data,
             )
             self.tool_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
@@ -803,6 +805,10 @@ class PluginConfigWidget(QGroupBox):
     The height is a stylesheet rule, not `setMinimumHeight`: a sheet's
     min-height overrides the widget property, so the generic field rule would
     win and pin the editor back to one line.
+
+    The editor owns the plugin-specific settings only. `enabled` belongs to
+    the switch and is inserted on save, after the JSON passes the plugin's own
+    validator.
     """
 
     def __init__(
@@ -812,6 +818,7 @@ class PluginConfigWidget(QGroupBox):
         config_path: Path,
         theme: branding.Theme | None = None,
         on_saved: Callable[[str], None] | None = None,
+        validator: Callable[[dict], tuple[bool, str]] | None = None,
     ):
         super().__init__(plugin_name)
         self.plugin_id = plugin_id
@@ -820,6 +827,7 @@ class PluginConfigWidget(QGroupBox):
         self._expanded = False
         self._theme = theme or branding.current_theme()
         self._on_saved = on_saved
+        self._validator = validator
 
         self._setup_ui()
         self._load_config()
@@ -915,6 +923,11 @@ class PluginConfigWidget(QGroupBox):
             f"Configuration · {lines} line{'s' if lines != 1 else ''}"
         )
 
+    @staticmethod
+    def _editable_config(config: dict) -> dict:
+        """The config the JSON editor owns; enabled belongs to the switch."""
+        return {key: value for key, value in config.items() if key != "enabled"}
+
     def _load_config(self) -> None:
         """Load plugin configuration."""
         if self.config_path.exists():
@@ -923,7 +936,13 @@ class PluginConfigWidget(QGroupBox):
                     self._config = json.load(f)
 
                 self.enabled_check.setChecked(self._config.get("enabled", True))
-                self.config_edit.setPlainText(json.dumps(self._config, indent=2, ensure_ascii=False))
+                self.config_edit.setPlainText(
+                    json.dumps(
+                        self._editable_config(self._config),
+                        indent=2,
+                        ensure_ascii=False,
+                    )
+                )
             except Exception as e:
                 logger.error(f"Failed to load plugin config {self.config_path}: {e}")
                 self.summary_label.setText("Configuration could not be loaded")
@@ -932,19 +951,52 @@ class PluginConfigWidget(QGroupBox):
         self._update_summary()
 
     def save_config(self) -> None:
-        """Save plugin configuration and apply it when it changed."""
+        """Save the editor's config, with enabled taken from the switch.
+
+        The editor owns the plugin-specific settings only. Its JSON is parsed
+        and validated before enabled is added, so a broken or schema-invalid
+        config is never written.
+        """
         try:
             previous = self._config
 
-            # Parse the edited JSON
+            # Parse and validate the editor's JSON before adding enabled.
             config_text = self.config_edit.toPlainText()
-            new_config = (
-                json.loads(config_text) if config_text.strip() else dict(previous)
-            )
+            if config_text.strip():
+                parsed = json.loads(config_text)
+                if not isinstance(parsed, dict):
+                    QMessageBox.warning(
+                        self,
+                        "Invalid Configuration",
+                        "Plugin configuration must be a JSON object.",
+                    )
+                    return
+                candidate = self._editable_config(parsed)
+            else:
+                candidate = self._editable_config(previous)
 
-            # Update enabled state
-            new_config["enabled"] = self.enabled_check.isChecked()
+            if self._validator is not None:
+                try:
+                    valid, error = self._validator(candidate)
+                except Exception as e:
+                    QMessageBox.warning(
+                        self,
+                        "Invalid Configuration",
+                        f"Could not validate the configuration: {e}",
+                    )
+                    return
+                if not valid:
+                    QMessageBox.warning(
+                        self,
+                        "Invalid Configuration",
+                        error or "Plugin configuration is invalid.",
+                    )
+                    return
 
+            new_config = {
+                "enabled": self.enabled_check.isChecked(),
+                **candidate,
+            }
             changed = new_config != previous
             self._config = new_config
 
@@ -954,6 +1006,12 @@ class PluginConfigWidget(QGroupBox):
                 f.write("\n")
 
             logger.info(f"Saved plugin config: {self.plugin_id}")
+
+            # The editor owns only the plugin-specific part; keep it in sync
+            # with what was written and drop any enabled key the user typed.
+            refreshed = json.dumps(candidate, indent=2, ensure_ascii=False)
+            if self.config_edit.toPlainText() != refreshed:
+                self.config_edit.setPlainText(refreshed)
 
             if changed and self._on_saved is not None:
                 try:

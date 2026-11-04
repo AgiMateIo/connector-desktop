@@ -70,6 +70,17 @@ class PluginBase(ABC):
         """
         return True, ""
 
+    def validate_config_data(self, config: dict[str, Any]) -> tuple[bool, str]:
+        """Validate a candidate config without replacing the live one."""
+        previous = self._config
+        self._config = config
+        try:
+            return self.validate_config()
+        except Exception as e:
+            return False, str(e)
+        finally:
+            self._config = previous
+
     def load_config(self) -> dict[str, Any]:
         """
         Load plugin configuration from JSON file with error handling.

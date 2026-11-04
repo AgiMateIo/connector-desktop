@@ -37,6 +37,9 @@
   tall enough for General to fit without a scrollbar
 - Plugin cards put Configure and the config summary on the left, with the
   enable switch at the right edge
+- The plugin card's JSON editor now owns only the plugin-specific settings:
+  `enabled` is controlled by the switch, and the editor's JSON is validated
+  with the plugin's own validator before `enabled` is added
 
 ## [0.3.1] - 2026-10-29
 
