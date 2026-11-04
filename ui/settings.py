@@ -171,9 +171,23 @@ class SettingsWindow(QDialog):
         layout.addLayout(button_layout)
 
     def _create_general_tab(self) -> QWidget:
-        """Create the general settings tab."""
+        """Create the general settings tab.
+
+        Scrolled like Info: at the window's minimum height the branded form
+        needs more room than the tab gets, and a squeezed QFormLayout overlaps
+        its rows instead of clipping cleanly.
+        """
         widget = QWidget()
-        layout = QVBoxLayout(widget)
+        outer = QVBoxLayout(widget)
+        outer.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        outer.addWidget(scroll)
+
+        content = QWidget()
+        layout = QVBoxLayout(content)
 
         # Server settings group
         server_group = QGroupBox("Server Connection")
@@ -242,6 +256,7 @@ class SettingsWindow(QDialog):
         layout.addWidget(log_group)
 
         layout.addStretch()
+        scroll.setWidget(content)
         return widget
 
     def _create_mcp_tab(self) -> QWidget:

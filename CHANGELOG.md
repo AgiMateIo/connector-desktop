@@ -12,6 +12,8 @@
   the shared Centrifugo client. Previously it made one HTTP link with a
   short-lived client and closed it, so backend tool calls had no receiver
   until the next Save or restart
+- The General settings tab scrolls instead of squeezing its form rows on top
+  of one another when the window is made narrow
 
 ### Changed
 - Settings tabs: the Device tab is now Info, and the backend connection switch

@@ -238,6 +238,28 @@ class TestSettingsLayout:
         ]
         assert titles == ["MCP Server (Streamable HTTP)"]
 
+    def test_general_tab_never_compresses_its_groups(self, settings_window):
+        """At the minimum window size the form used to overlap its rows."""
+        from PySide6.QtWidgets import QApplication, QGroupBox
+        from ui import branding
+
+        app = QApplication.instance()
+        previous = app.styleSheet()
+        app.setStyleSheet(branding.stylesheet(branding.current_theme()))
+        try:
+            settings_window.resize(600, 480)
+            settings_window.show()
+            QApplication.processEvents()
+
+            server_group = next(
+                group
+                for group in settings_window.general_tab.findChildren(QGroupBox)
+                if group.title() == "Server Connection"
+            )
+            assert server_group.height() >= server_group.minimumSizeHint().height()
+        finally:
+            app.setStyleSheet(previous)
+
 
 class TestSettingsLinkDevice:
     """The Settings link button must use the shared link implementation."""
