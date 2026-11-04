@@ -10,7 +10,7 @@ Cross-platform system tray agent with plugin architecture for triggers and tools
 - 🌐 **Server Integration** — HTTP triggers and WebSocket tools via Centrifugo
 - 🎯 **System Tray** — Background agent with tray icon
 - 🔄 **Robust Error Handling** — Automatic retry with exponential backoff
-- ✅ **Well Tested** — 581 tests with 97% coverage on core components
+- ✅ **Well Tested** — 612 tests with 97% coverage on core components
 - 📦 **Bundled Apps** — Single executable with PyInstaller
 
 ## Architecture
@@ -69,7 +69,7 @@ uv sync
 
 ### Running Tests
 
-The project uses pytest with comprehensive test coverage (581 tests).
+The project uses pytest with comprehensive test coverage (612 tests).
 
 #### Run All Tests
 
@@ -167,6 +167,7 @@ agimate-desktop/
 │   ├── server_client.py    # HTTP + WebSocket client
 │   ├── retry.py            # Retry logic with exponential backoff
 │   ├── models.py           # Data models
+│   ├── app_skill.py        # App identity and agent skill declaration
 │   └── paths.py            # Path utilities
 ├── ui/                     # User interface
 │   ├── tray.py             # System tray manager
@@ -178,7 +179,10 @@ agimate-desktop/
 │   └── tools/              # Tool plugins
 │       ├── show_notification/  # Notifications
 │       └── tts/            # Text-to-speech
-└── tests/                  # Comprehensive test suite (570 tests)
+├── resources/              # Bundled agent resources
+│   └── skills/
+│       └── app-desktop.md  # Agent skill body sent at link time
+└── tests/                  # Comprehensive test suite (612 tests)
     ├── conftest.py         # Shared fixtures
     ├── test_application.py # Application tests
     ├── test_di_container.py # DI container tests
@@ -294,6 +298,15 @@ Trigger and tool names are **bare snake_case local identifiers** without prefixe
 (per the AgiMate app-connector contract): `tts_speak`, `file_created`.
 The backend derives a per-instance namespace (e.g. `app_desktop`) and shows the
 agent `app_desktop.tts_speak`; tool calls arrive back with the bare name.
+
+### App Skill Declaration
+
+Every device link also carries the app identity — `app` with `code`, `title`
+and `version` — and the agent skill declaration `skill` with `title`,
+`description`, `body`, `starters` and `language`. The body is bundled at
+`resources/skills/app-desktop.md` and refers to tools by their bare names; the
+backend adds the `app_desktop` namespace. A `400` rejects the whole link,
+catalog included, and is retried on the next startup.
 
 ### Desktop Triggers
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- The desktop connector declares its app identity (`code`, `title`, `version`)
+  and sends its agent skill body on every link, so the backend exposes its
+  tools through the `app-desktop` skill
+
 ## [0.3.1] - 2026-10-29
 
 ### Fixed

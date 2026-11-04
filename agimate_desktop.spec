@@ -10,6 +10,7 @@ block_cipher = None
 # Paths
 ROOT = Path(SPECPATH)
 PLUGINS_DIR = ROOT / 'plugins'
+RESOURCES_DIR = ROOT / 'resources'
 
 # Collect all plugin files as data
 ASSETS_DIR = ROOT / 'assets'
@@ -26,6 +27,8 @@ VERSION = re.search(
 datas = [
     # Plugins directory with configs
     (str(PLUGINS_DIR), 'plugins'),
+    # Agent skill body, read at link time
+    (str(RESOURCES_DIR), 'resources'),
 ]
 
 # Add assets if exists (brand SVGs live here and are read at runtime)
