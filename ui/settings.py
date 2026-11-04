@@ -25,7 +25,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QFrame,
 )
-from PySide6.QtCore import QMetaObject, QPoint, Qt, Signal, Slot
+from PySide6.QtCore import QMetaObject, QPoint, QRectF, Qt, Signal, Slot
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 
 from urllib.parse import urlparse
 
@@ -187,6 +188,14 @@ class SettingsWindow(QDialog):
         self.device_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.device_key_edit.setPlaceholderText("Enter the app key (appk...)")
         self.device_key_edit.setMinimumWidth(350)
+        self._app_key_visibility_action = self.device_key_edit.addAction(
+            self._app_key_visibility_icon(False),
+            QLineEdit.ActionPosition.TrailingPosition,
+        )
+        self._app_key_visibility_action.setToolTip("Show app key")
+        self._app_key_visibility_action.triggered.connect(
+            self._toggle_app_key_visibility
+        )
         server_layout.addRow("App Key:", self.device_key_edit)
 
         self.auto_connect_check = QCheckBox("Auto-connect on startup")
@@ -533,6 +542,50 @@ class SettingsWindow(QDialog):
         else:
             self._set_link_status("Not linked", "muted")
             self.link_btn.setText("Link Device")
+
+    def _toggle_app_key_visibility(self, checked: bool = False) -> None:
+        """Reveal or mask the app key without changing its value."""
+        reveal = self.device_key_edit.echoMode() == QLineEdit.EchoMode.Password
+        self.device_key_edit.setEchoMode(
+            QLineEdit.EchoMode.Normal if reveal else QLineEdit.EchoMode.Password
+        )
+        self._set_app_key_visibility_action(reveal)
+
+    def _set_app_key_visibility_action(self, visible: bool) -> None:
+        self._app_key_visibility_action.setIcon(
+            self._app_key_visibility_icon(visible)
+        )
+        self._app_key_visibility_action.setToolTip(
+            "Hide app key" if visible else "Show app key"
+        )
+
+    def _app_key_visibility_icon(self, visible: bool) -> QIcon:
+        """Draw an eye; a slash marks the key as currently visible."""
+        size = 18
+        scale = 2
+        pixmap = QPixmap(size * scale, size * scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        pixmap.setDevicePixelRatio(scale)
+
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(self._theme.muted), 1.5)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+
+        eye = QPainterPath()
+        eye.moveTo(2.5, 9.0)
+        eye.cubicTo(5.0, 4.5, 13.0, 4.5, 15.5, 9.0)
+        eye.cubicTo(13.0, 13.5, 5.0, 13.5, 2.5, 9.0)
+        painter.drawPath(eye)
+        painter.drawEllipse(QRectF(6.5, 6.5, 5.0, 5.0))
+
+        if visible:
+            painter.drawLine(3, 15, 15, 3)
+        painter.end()
+        return QIcon(pixmap)
 
     def _on_link_device(self) -> None:
         """Handle link/unlink device button click."""

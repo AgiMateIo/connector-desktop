@@ -256,6 +256,24 @@ class TestSettingsLinkDevice:
         assert settings_window.link_btn.isEnabled() is True
         assert "Skill declaration unavailable" in settings_window.link_status_label.text()
 
+    def test_app_key_visibility_toggle(self, settings_window):
+        from PySide6.QtWidgets import QLineEdit
+
+        edit = settings_window.device_key_edit
+        action = settings_window._app_key_visibility_action
+
+        assert edit.echoMode() == QLineEdit.EchoMode.Password
+        assert action.icon().isNull() is False
+        assert "Show" in action.toolTip()
+
+        settings_window._toggle_app_key_visibility()
+        assert edit.echoMode() == QLineEdit.EchoMode.Normal
+        assert "Hide" in action.toolTip()
+
+        settings_window._toggle_app_key_visibility()
+        assert edit.echoMode() == QLineEdit.EchoMode.Password
+        assert "Show" in action.toolTip()
+
     @pytest.mark.asyncio
     async def test_link_device_failure_shows_reason(self, settings_window):
         mock_client = MagicMock()
