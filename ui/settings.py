@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QMessageBox,
     QFrame,
+    QSizePolicy,
 )
 from PySide6.QtCore import QMetaObject, QPoint, QRectF, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
@@ -40,6 +41,7 @@ from core.constants import (
 from core.app_skill import SkillLoadError, build_app_block, build_skill_block
 from core.server_client import ServerClient
 from ui import branding
+from ui.toggle_switch import ToggleSwitch
 
 if TYPE_CHECKING:
     from core.config_manager import ConfigManager
@@ -195,8 +197,8 @@ class SettingsWindow(QDialog):
         self._server_layout = server_layout
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        self.backend_enabled_check = QCheckBox(
-            "Enable backend connection (Centrifugo)"
+        self.backend_enabled_check = ToggleSwitch(
+            "Enable backend connection (Centrifugo)", self._theme
         )
         self.backend_enabled_check.toggled.connect(
             self._on_backend_enabled_toggled
@@ -275,7 +277,7 @@ class SettingsWindow(QDialog):
         self._mcp_layout = mcp_layout
         mcp_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        self.mcp_enabled_check = QCheckBox("Enable MCP server")
+        self.mcp_enabled_check = ToggleSwitch("Enable MCP server", self._theme)
         self.mcp_enabled_check.toggled.connect(self._on_mcp_enabled_toggled)
         mcp_layout.addRow(self.mcp_enabled_check)
 
@@ -332,7 +334,9 @@ class SettingsWindow(QDialog):
 
         self.trigger_widgets: dict[str, "PluginConfigWidget"] = {}
         for plugin_id, plugin in self.plugin_manager.triggers.items():
-            plugin_widget = PluginConfigWidget(plugin_id, plugin.name, plugin.config_path)
+            plugin_widget = PluginConfigWidget(
+                plugin_id, plugin.name, plugin.config_path, theme=self._theme
+            )
             self.trigger_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
 
@@ -346,7 +350,9 @@ class SettingsWindow(QDialog):
 
         self.tool_widgets: dict[str, "PluginConfigWidget"] = {}
         for plugin_id, plugin in self.plugin_manager.tools.items():
-            plugin_widget = PluginConfigWidget(plugin_id, plugin.name, plugin.config_path)
+            plugin_widget = PluginConfigWidget(
+                plugin_id, plugin.name, plugin.config_path, theme=self._theme
+            )
             self.tool_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
 
@@ -759,12 +765,19 @@ class PluginConfigWidget(QGroupBox):
     win and pin the editor back to one line.
     """
 
-    def __init__(self, plugin_id: str, plugin_name: str, config_path: Path):
+    def __init__(
+        self,
+        plugin_id: str,
+        plugin_name: str,
+        config_path: Path,
+        theme: branding.Theme | None = None,
+    ):
         super().__init__(plugin_name)
         self.plugin_id = plugin_id
         self.config_path = config_path
         self._config: dict = {}
         self._expanded = False
+        self._theme = theme or branding.current_theme()
 
         self._setup_ui()
         self._load_config()
@@ -776,8 +789,12 @@ class PluginConfigWidget(QGroupBox):
         header = QHBoxLayout()
         header.setSpacing(10)
 
-        # Enabled checkbox
-        self.enabled_check = QCheckBox("Enabled")
+        # Enabled switch: a tick reads as "selected", a switch as "this
+        # plugin runs".
+        self.enabled_check = ToggleSwitch("Enabled", self._theme)
+        self.enabled_check.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         header.addWidget(self.enabled_check)
         header.addStretch()
 

@@ -21,6 +21,9 @@
   group. While it is off, the connection fields and Link button are disabled
 - The MCP server switch leads its group too, and its port and endpoint are
   disabled while it is off
+- Enable controls in Settings are now ON/OFF switches instead of checkboxes:
+  backend, MCP server, and the plugin cards. The switch states its state in
+  the track, so "on" is not just a tick mark
 
 ## [0.3.1] - 2026-10-29
 

@@ -284,6 +284,12 @@ class TestSettingsLayout:
         for label in labels:
             assert label.isEnabled() is True
 
+    def test_enable_controls_are_switches(self, settings_window):
+        from ui.toggle_switch import ToggleSwitch
+
+        assert isinstance(settings_window.backend_enabled_check, ToggleSwitch)
+        assert isinstance(settings_window.mcp_enabled_check, ToggleSwitch)
+
     def test_backend_switch_is_the_first_server_row(self, settings_window):
         from PySide6.QtWidgets import QFormLayout, QGroupBox
 

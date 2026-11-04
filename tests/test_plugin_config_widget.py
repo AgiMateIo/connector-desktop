@@ -92,3 +92,18 @@ class TestSaving:
         card.save_config()
 
         assert json.loads(config_path.read_text(encoding="utf-8"))["answer"] == 43
+
+
+class TestEnabledSwitch:
+    def test_enabled_is_a_switch(self, card):
+        from ui.toggle_switch import ToggleSwitch
+
+        assert isinstance(card.enabled_check, ToggleSwitch)
+
+    def test_saving_keeps_the_switch_state(self, card, config_path):
+        card.enabled_check.setChecked(False)
+
+        card.save_config()
+
+        saved = json.loads(config_path.read_text(encoding="utf-8"))
+        assert saved["enabled"] is False
