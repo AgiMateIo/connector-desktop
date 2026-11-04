@@ -195,6 +195,16 @@ class TestConfigSave:
         assert "\n" in content
         assert "  " in content  # Indentation
 
+    def test_save_ends_with_a_newline(self, tmp_path):
+        """The tracked JSON format ends with a newline."""
+        config_path = tmp_path / "config.json"
+        config = ConfigManager(config_path)
+
+        config._config = {"a": 1}
+        config.save()
+
+        assert config_path.read_text().endswith("\n")
+
 
 class TestConfigGetSet:
     """Test cases for get() and set() methods."""

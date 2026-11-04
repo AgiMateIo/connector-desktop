@@ -922,6 +922,7 @@ class PluginConfigWidget(QGroupBox):
             # Save to file
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(self._config, f, indent=2, ensure_ascii=False)
+                f.write("\n")
 
             logger.info(f"Saved plugin config: {self.plugin_id}")
         except json.JSONDecodeError as e:

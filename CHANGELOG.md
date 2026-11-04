@@ -14,6 +14,8 @@
   until the next Save or restart
 - The General settings tab scrolls instead of squeezing its form rows on top
   of one another when the window is made narrow
+- Saved JSON configs now end with a newline, so saving a plugin or the app
+  config no longer leaves a one-character diff against the tracked file
 
 ### Changed
 - Settings tabs: the Device tab is now Info, and the backend connection switch

@@ -113,6 +113,11 @@ class TestSaving:
 
         assert json.loads(config_path.read_text(encoding="utf-8"))["answer"] == 43
 
+    def test_saving_ends_with_a_newline(self, card, config_path):
+        card.save_config()
+
+        assert config_path.read_text(encoding="utf-8").endswith("\n")
+
 
 class TestEnabledSwitch:
     def test_enabled_is_a_switch(self, card):

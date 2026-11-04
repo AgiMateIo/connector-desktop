@@ -281,6 +281,28 @@ class TestPluginBase:
         saved_data = json.loads(config_path.read_text())
         assert saved_data == {"test": "data"}
 
+    def test_save_config_ends_with_a_newline(self, tmp_path):
+        """The tracked JSON format ends with a newline."""
+        plugin_dir = tmp_path / "test_plugin"
+        plugin_dir.mkdir()
+
+        class ConcretePlugin(PluginBase):
+            @property
+            def name(self):
+                return "Test"
+
+            async def initialize(self):
+                pass
+
+            async def shutdown(self):
+                pass
+
+        plugin = ConcretePlugin(plugin_dir)
+        plugin._config = {"test": "data"}
+        plugin.save_config()
+
+        assert (plugin_dir / "config.json").read_text().endswith("\n")
+
     def test_get_config(self, tmp_path):
         """Test get_config() method."""
         plugin_dir = tmp_path / "test_plugin"

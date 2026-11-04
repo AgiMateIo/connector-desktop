@@ -58,6 +58,7 @@ class ConfigManager:
         self.config_path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.config_path, "w", encoding="utf-8") as f:
             json.dump(self._config, f, indent=2, ensure_ascii=False)
+            f.write("\n")
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get a configuration value."""

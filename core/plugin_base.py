@@ -119,6 +119,7 @@ class PluginBase(ABC):
         """
         with open(self.config_path, "w", encoding="utf-8") as f:
             json.dump(self._config, f, indent=2, ensure_ascii=False)
+            f.write("\n")
         for handler in self._config_saved_handlers:
             try:
                 handler(self)
