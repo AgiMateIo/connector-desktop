@@ -213,6 +213,32 @@ class TestSaveSettingsValidation:
         assert settings_window.config_manager.get("device_key") == ""
 
 
+class TestSettingsLayout:
+    """The tabs and groups must match the settings surface."""
+
+    def test_last_tab_is_info(self, settings_window):
+        labels = [
+            settings_window.tabs.tabText(i)
+            for i in range(settings_window.tabs.count())
+        ]
+        assert labels == ["General", "MCP Server", "Plugins", "Info"]
+        assert settings_window.tabs.widget(3) is settings_window.info_tab
+
+    def test_backend_switch_lives_in_general(self, settings_window):
+        check = settings_window.backend_enabled_check
+        assert settings_window.general_tab.isAncestorOf(check) is True
+        assert settings_window.mcp_tab.isAncestorOf(check) is False
+
+    def test_mcp_tab_has_only_the_mcp_group(self, settings_window):
+        from PySide6.QtWidgets import QGroupBox
+
+        titles = [
+            group.title()
+            for group in settings_window.mcp_tab.findChildren(QGroupBox)
+        ]
+        assert titles == ["MCP Server (Streamable HTTP)"]
+
+
 class TestSettingsLinkDevice:
     """The Settings link button must use the shared link implementation."""
 

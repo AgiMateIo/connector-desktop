@@ -151,9 +151,9 @@ class SettingsWindow(QDialog):
         self.plugins_tab = self._create_plugins_tab()
         self.tabs.addTab(self.plugins_tab, "Plugins")
 
-        # Device info tab
-        self.device_tab = self._create_device_tab()
-        self.tabs.addTab(self.device_tab, "Device")
+        # Info tab
+        self.info_tab = self._create_info_tab()
+        self.tabs.addTab(self.info_tab, "Info")
 
         # Buttons
         button_layout = QHBoxLayout()
@@ -198,6 +198,11 @@ class SettingsWindow(QDialog):
             self._toggle_app_key_visibility
         )
         server_layout.addRow("App Key:", self.device_key_edit)
+
+        self.backend_enabled_check = QCheckBox(
+            "Enable backend connection (Centrifugo)"
+        )
+        server_layout.addRow("", self.backend_enabled_check)
 
         self.auto_connect_check = QCheckBox("Auto-connect on startup")
         server_layout.addRow("", self.auto_connect_check)
@@ -274,18 +279,9 @@ class SettingsWindow(QDialog):
         self.mcp_port_spin.valueChanged.connect(update_mcp_url)
         update_mcp_url()
 
-        # Backend group
-        backend_group = QGroupBox("Backend Server")
-        backend_layout = QFormLayout(backend_group)
-
-        self.backend_enabled_check = QCheckBox("Enable backend connection (Centrifugo)")
-        backend_layout.addRow("", self.backend_enabled_check)
-
-        layout.addWidget(backend_group)
-
         # Restart hint
         restart_label = QLabel(
-            "Changes to MCP Server and Backend settings require application restart to take effect."
+            "Changes to MCP Server settings require application restart to take effect."
         )
         restart_label.setStyleSheet(
             f"color: {self._theme.warning}; font-size: {branding.Type.SMALL_PX}px;"
@@ -347,8 +343,8 @@ class SettingsWindow(QDialog):
         )
         return label
 
-    def _create_device_tab(self) -> QWidget:
-        """Create the device info tab.
+    def _create_info_tab(self) -> QWidget:
+        """Create the info tab.
 
         Scrolled, because the number of rows is not ours to decide: the system
         information group is built from whatever `get_system_info()` returns,
@@ -414,6 +410,9 @@ class SettingsWindow(QDialog):
         self.server_url_edit.setText(self.config_manager.get("server_url", ""))
         self.device_key_edit.setText(self.config_manager.get("device_key", ""))
         self.auto_connect_check.setChecked(self.config_manager.get("auto_connect", True))
+        self.backend_enabled_check.setChecked(
+            self.config_manager.get("backend", "enabled") == "enabled"
+        )
         self.reconnect_spin.setValue(self.config_manager.get("reconnect_interval", DEFAULT_RECONNECT_INTERVAL_MS))
 
         log_level = self.config_manager.get("log_level", "INFO")
@@ -428,9 +427,6 @@ class SettingsWindow(QDialog):
         mcp_enabled = self.config_manager.get("mcp_server", "disabled") == "enabled"
         self.mcp_enabled_check.setChecked(mcp_enabled)
         self.mcp_port_spin.setValue(self.config_manager.get("mcp_port", 9999))
-
-        backend_enabled = self.config_manager.get("backend", "enabled") == "enabled"
-        self.backend_enabled_check.setChecked(backend_enabled)
 
         # Plugin settings are loaded by PluginConfigWidget
 
@@ -501,17 +497,17 @@ class SettingsWindow(QDialog):
         self.config_manager.set("auto_connect", self.auto_connect_check.isChecked())
         self.config_manager.set("reconnect_interval", self.reconnect_spin.value())
         self.config_manager.set("log_level", self.log_level_combo.currentText())
+        self.config_manager.set(
+            "backend",
+            "enabled" if self.backend_enabled_check.isChecked() else "disabled",
+        )
 
-        # Save MCP/Backend settings
+        # Save MCP settings
         self.config_manager.set(
             "mcp_server",
             "enabled" if self.mcp_enabled_check.isChecked() else "disabled",
         )
         self.config_manager.set("mcp_port", self.mcp_port_spin.value())
-        self.config_manager.set(
-            "backend",
-            "enabled" if self.backend_enabled_check.isChecked() else "disabled",
-        )
 
         self.config_manager.save()
 

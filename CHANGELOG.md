@@ -13,6 +13,10 @@
   short-lived client and closed it, so backend tool calls had no receiver
   until the next Save or restart
 
+### Changed
+- Settings tabs: the Device tab is now Info, and the backend connection switch
+  moved from the MCP Server tab to General's Server Connection group
+
 ## [0.3.1] - 2026-10-29
 
 ### Fixed
