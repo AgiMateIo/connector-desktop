@@ -194,6 +194,14 @@ class SettingsWindow(QDialog):
         server_layout = QFormLayout(server_group)
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
+        self.backend_enabled_check = QCheckBox(
+            "Enable backend connection (Centrifugo)"
+        )
+        self.backend_enabled_check.toggled.connect(
+            self._on_backend_enabled_toggled
+        )
+        server_layout.addRow(self.backend_enabled_check)
+
         self.server_url_edit = QLineEdit()
         self.server_url_edit.setPlaceholderText(DEFAULT_SERVER_URL)
         self.server_url_edit.setMinimumWidth(350)
@@ -212,11 +220,6 @@ class SettingsWindow(QDialog):
             self._toggle_app_key_visibility
         )
         server_layout.addRow("App Key:", self.device_key_edit)
-
-        self.backend_enabled_check = QCheckBox(
-            "Enable backend connection (Centrifugo)"
-        )
-        server_layout.addRow("", self.backend_enabled_check)
 
         self.auto_connect_check = QCheckBox("Auto-connect on startup")
         server_layout.addRow("", self.auto_connect_check)
@@ -428,6 +431,9 @@ class SettingsWindow(QDialog):
         self.backend_enabled_check.setChecked(
             self.config_manager.get("backend", "enabled") == "enabled"
         )
+        self._on_backend_enabled_toggled(
+            self.backend_enabled_check.isChecked()
+        )
         self.reconnect_spin.setValue(self.config_manager.get("reconnect_interval", DEFAULT_RECONNECT_INTERVAL_MS))
 
         log_level = self.config_manager.get("log_level", "INFO")
@@ -555,6 +561,17 @@ class SettingsWindow(QDialog):
             self._set_link_status("Not linked", "muted")
             self.link_btn.setText("Link Device")
 
+    def _on_backend_enabled_toggled(self, enabled: bool) -> None:
+        """Connection parameters only matter while the backend is enabled."""
+        for widget in (
+            self.server_url_edit,
+            self.device_key_edit,
+            self.auto_connect_check,
+            self.reconnect_spin,
+            self.link_btn,
+        ):
+            widget.setEnabled(enabled)
+
     def _toggle_app_key_visibility(self, checked: bool = False) -> None:
         """Reveal or mask the app key without changing its value."""
         reveal = self.device_key_edit.echoMode() == QLineEdit.EchoMode.Password
@@ -678,6 +695,10 @@ class SettingsWindow(QDialog):
                 # no server or key to connect with.
                 self.config_manager.set("server_url", server_url.strip())
                 self.config_manager.set("device_key", device_key.strip())
+                self.config_manager.set(
+                    "backend",
+                    "enabled" if self.backend_enabled_check.isChecked() else "disabled",
+                )
                 self.config_manager.set("device_linked", True)
                 self.config_manager.save()
                 self._update_link_status()

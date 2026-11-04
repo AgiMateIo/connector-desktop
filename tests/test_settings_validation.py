@@ -238,6 +238,36 @@ class TestSettingsLayout:
         ]
         assert titles == ["MCP Server (Streamable HTTP)"]
 
+    def test_backend_switch_is_the_first_server_row(self, settings_window):
+        from PySide6.QtWidgets import QFormLayout, QGroupBox
+
+        server_group = next(
+            group
+            for group in settings_window.general_tab.findChildren(QGroupBox)
+            if group.title() == "Server Connection"
+        )
+        first_field = server_group.layout().itemAt(
+            0, QFormLayout.ItemRole.FieldRole
+        ).widget()
+        assert first_field is settings_window.backend_enabled_check
+
+    def test_backend_switch_disables_dependent_controls(self, settings_window):
+        dependent = (
+            settings_window.server_url_edit,
+            settings_window.device_key_edit,
+            settings_window.auto_connect_check,
+            settings_window.reconnect_spin,
+            settings_window.link_btn,
+        )
+
+        settings_window.backend_enabled_check.setChecked(False)
+        for widget in dependent:
+            assert widget.isEnabled() is False
+
+        settings_window.backend_enabled_check.setChecked(True)
+        for widget in dependent:
+            assert widget.isEnabled() is True
+
     def test_general_tab_never_compresses_its_groups(self, settings_window):
         """At the minimum window size the form used to overlap its rows."""
         from PySide6.QtWidgets import QApplication, QGroupBox
@@ -294,6 +324,23 @@ class TestSettingsLinkDevice:
         assert settings_window.config_manager.get("server_url") == "http://test-server"
         assert settings_window.config_manager.get("device_key") == "test-key"
         assert linked == [True]
+
+    @pytest.mark.asyncio
+    async def test_link_device_persists_the_backend_switch(self, settings_window):
+        """Linking from General requires the switch, so save it as enabled."""
+        settings_window.config_manager.set("backend", "disabled")
+        settings_window.backend_enabled_check.setChecked(True)
+
+        mock_client = MagicMock()
+        mock_client.link_device = AsyncMock(return_value=True)
+        mock_client.close = AsyncMock()
+
+        with patch("ui.settings.ServerClient", return_value=mock_client):
+            await settings_window._link_device_async(
+                "http://test-server", "test-key"
+            )
+
+        assert settings_window.config_manager.get("backend") == "enabled"
 
     @pytest.mark.asyncio
     async def test_link_device_missing_skill_body_fails_before_request(
