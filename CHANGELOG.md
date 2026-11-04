@@ -19,6 +19,8 @@
 - Settings tabs: the Device tab is now Info, and the backend connection switch
   moved from the MCP Server tab to the top of General's Server Connection
   group. While it is off, the connection fields and Link button are disabled
+- The MCP server switch leads its group too, and its port and endpoint are
+  disabled while it is off
 
 ## [0.3.1] - 2026-10-29
 

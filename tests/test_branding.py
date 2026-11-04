@@ -192,6 +192,13 @@ class TestStylesheet:
     def test_themes_produce_different_sheets(self, branding):
         assert branding.stylesheet(branding.DARK) != branding.stylesheet(branding.LIGHT)
 
+    def test_disabled_labels_use_muted_ink(self, branding):
+        # A disabled form row must not keep the foreground ink while its
+        # field greys out.
+        rule = _rule_block(branding.stylesheet(branding.DARK), "QLabel:disabled")
+
+        assert f"color: {branding.DARK.muted};" in rule
+
     def test_checked_box_gets_a_tick(self, branding):
         # Styling the indicator takes drawing away from the widget style, so
         # the tick has to be supplied or the box reads as a filled square.

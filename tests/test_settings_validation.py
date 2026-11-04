@@ -238,6 +238,52 @@ class TestSettingsLayout:
         ]
         assert titles == ["MCP Server (Streamable HTTP)"]
 
+    def test_mcp_switch_is_the_first_mcp_row(self, settings_window):
+        from PySide6.QtWidgets import QFormLayout, QGroupBox
+
+        mcp_group = next(
+            group
+            for group in settings_window.mcp_tab.findChildren(QGroupBox)
+            if group.title() == "MCP Server (Streamable HTTP)"
+        )
+        # Spanning first row, like the backend switch.
+        assert (
+            mcp_group.layout().itemAt(0, QFormLayout.ItemRole.SpanningRole)
+            is not None
+        )
+        assert (
+            mcp_group.layout()
+            .itemAt(0, QFormLayout.ItemRole.FieldRole)
+            .widget()
+            is settings_window.mcp_enabled_check
+        )
+
+    def test_mcp_switch_disables_dependent_controls(self, settings_window):
+        dependent = (
+            settings_window.mcp_port_spin,
+            settings_window._mcp_url_label,
+        )
+        labels = (
+            settings_window._mcp_layout.labelForField(
+                settings_window.mcp_port_spin
+            ),
+            settings_window._mcp_layout.labelForField(
+                settings_window._mcp_url_label
+            ),
+        )
+
+        settings_window.mcp_enabled_check.setChecked(False)
+        for widget in dependent:
+            assert widget.isEnabled() is False
+        for label in labels:
+            assert label.isEnabled() is False
+
+        settings_window.mcp_enabled_check.setChecked(True)
+        for widget in dependent:
+            assert widget.isEnabled() is True
+        for label in labels:
+            assert label.isEnabled() is True
+
     def test_backend_switch_is_the_first_server_row(self, settings_window):
         from PySide6.QtWidgets import QFormLayout, QGroupBox
 
@@ -259,14 +305,30 @@ class TestSettingsLayout:
             settings_window.reconnect_spin,
             settings_window.link_btn,
         )
+        labels = (
+            settings_window._server_layout.labelForField(
+                settings_window.server_url_edit
+            ),
+            settings_window._server_layout.labelForField(
+                settings_window.device_key_edit
+            ),
+            settings_window._server_layout.labelForField(
+                settings_window.reconnect_spin
+            ),
+            settings_window._device_label,
+        )
 
         settings_window.backend_enabled_check.setChecked(False)
         for widget in dependent:
             assert widget.isEnabled() is False
+        for label in labels:
+            assert label.isEnabled() is False
 
         settings_window.backend_enabled_check.setChecked(True)
         for widget in dependent:
             assert widget.isEnabled() is True
+        for label in labels:
+            assert label.isEnabled() is True
 
     def test_general_tab_never_compresses_its_groups(self, settings_window):
         """At the minimum window size the form used to overlap its rows."""

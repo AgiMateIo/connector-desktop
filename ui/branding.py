@@ -539,6 +539,9 @@ def stylesheet(theme: Theme) -> str:
     QLabel {{
         background: transparent;
     }}
+    QLabel:disabled {{
+        color: {theme.muted};
+    }}
     QLabel[role="caption"] {{
         color: {theme.muted};
         font-size: {Type.SMALL_PX}px;

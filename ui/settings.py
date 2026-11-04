@@ -192,6 +192,7 @@ class SettingsWindow(QDialog):
         # Server settings group
         server_group = QGroupBox("Server Connection")
         server_layout = QFormLayout(server_group)
+        self._server_layout = server_layout
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.backend_enabled_check = QCheckBox(
@@ -244,7 +245,8 @@ class SettingsWindow(QDialog):
         link_layout.addWidget(self.link_status_label)
 
         link_layout.addStretch()
-        server_layout.addRow("Device:", link_layout)
+        self._device_label = QLabel("Device:")
+        server_layout.addRow(self._device_label, link_layout)
 
         layout.addWidget(server_group)
 
@@ -270,10 +272,12 @@ class SettingsWindow(QDialog):
         # MCP Server group
         mcp_group = QGroupBox("MCP Server (Streamable HTTP)")
         mcp_layout = QFormLayout(mcp_group)
+        self._mcp_layout = mcp_layout
         mcp_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.mcp_enabled_check = QCheckBox("Enable MCP server")
-        mcp_layout.addRow("", self.mcp_enabled_check)
+        self.mcp_enabled_check.toggled.connect(self._on_mcp_enabled_toggled)
+        mcp_layout.addRow(self.mcp_enabled_check)
 
         self.mcp_port_spin = QSpinBox()
         self.mcp_port_spin.setRange(1024, 65535)
@@ -447,6 +451,7 @@ class SettingsWindow(QDialog):
         # MCP settings
         mcp_enabled = self.config_manager.get("mcp_server", "disabled") == "enabled"
         self.mcp_enabled_check.setChecked(mcp_enabled)
+        self._on_mcp_enabled_toggled(self.mcp_enabled_check.isChecked())
         self.mcp_port_spin.setValue(self.config_manager.get("mcp_port", 9999))
 
         # Plugin settings are loaded by PluginConfigWidget
@@ -561,6 +566,16 @@ class SettingsWindow(QDialog):
             self._set_link_status("Not linked", "muted")
             self.link_btn.setText("Link Device")
 
+    @staticmethod
+    def _set_form_field_enabled(
+        layout: QFormLayout, widget: QWidget, enabled: bool
+    ) -> None:
+        """Enable a field together with the label QFormLayout made for it."""
+        widget.setEnabled(enabled)
+        label = layout.labelForField(widget)
+        if label is not None:
+            label.setEnabled(enabled)
+
     def _on_backend_enabled_toggled(self, enabled: bool) -> None:
         """Connection parameters only matter while the backend is enabled."""
         for widget in (
@@ -568,9 +583,15 @@ class SettingsWindow(QDialog):
             self.device_key_edit,
             self.auto_connect_check,
             self.reconnect_spin,
-            self.link_btn,
         ):
-            widget.setEnabled(enabled)
+            self._set_form_field_enabled(self._server_layout, widget, enabled)
+        self.link_btn.setEnabled(enabled)
+        self._device_label.setEnabled(enabled)
+
+    def _on_mcp_enabled_toggled(self, enabled: bool) -> None:
+        """The port and endpoint only matter while the MCP server is enabled."""
+        for widget in (self.mcp_port_spin, self._mcp_url_label):
+            self._set_form_field_enabled(self._mcp_layout, widget, enabled)
 
     def _toggle_app_key_visibility(self, checked: bool = False) -> None:
         """Reveal or mask the app key without changing its value."""
