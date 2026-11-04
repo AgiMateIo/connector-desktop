@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-04
+
 ### Added
 - The desktop connector declares its app identity (`code`, `title`, `version`)
   and sends its agent skill body on every link, so the backend exposes its
