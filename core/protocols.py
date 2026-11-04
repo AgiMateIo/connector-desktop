@@ -170,6 +170,8 @@ class IServerClient(Protocol):
         device_name: str,
         capabilities: dict | None = None,
         device_features: dict | None = None,
+        app: dict | None = None,
+        skill: dict | None = None,
     ) -> bool:
         """Link device with the server."""
         ...

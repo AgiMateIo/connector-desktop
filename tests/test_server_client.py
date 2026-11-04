@@ -1611,6 +1611,160 @@ import aiohttp
 from core.event_bus import EventBus, Topics
 
 
+class TestLinkDeviceDeclaration:
+    """The app and skill declaration blocks."""
+
+    @pytest.mark.asyncio
+    async def test_link_device_sends_app_and_skill_blocks(self):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        app = {"code": "desktop", "title": "AgiMate Desktop", "version": "1.4.2"}
+        skill = {
+            "title": "AgiMate Desktop",
+            "description": "Screenshots and local actions",
+            "body": "# Skill\n",
+            "starters": ["Take a screenshot"],
+            "language": "EN",
+        }
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=200,
+                    payload={"response": "success"},
+                )
+                result = await client.link_device(
+                    "macos",
+                    "my-mac",
+                    capabilities={"triggers": {}, "tools": {}},
+                    app=app,
+                    skill=skill,
+                )
+                assert result is True
+                sent = list(m.requests.values())[0][0].kwargs["json"]
+                assert sent["app"] == app
+                assert sent["skill"] == skill
+                assert sent["triggers"] == {}
+                assert sent["tools"] == {}
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_omits_declaration_when_not_provided(self):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=200,
+                    payload={"response": "success"},
+                )
+                result = await client.link_device("macos", "my-mac")
+                assert result is True
+                sent = list(m.requests.values())[0][0].kwargs["json"]
+                assert "app" not in sent
+                assert "skill" not in sent
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_refuses_skill_without_app(self):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                result = await client.link_device(
+                    "macos",
+                    "my-mac",
+                    skill={"title": "x", "description": "d", "body": "b"},
+                )
+                assert result is False
+                assert not m.requests
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_400_reports_invalid_declaration(self, caplog):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=400,
+                    payload={"error": {"message": "app.code is invalid"}},
+                )
+                result = await client.link_device(
+                    "macos",
+                    "my-mac",
+                    app={"code": "bad", "title": "x", "version": "1"},
+                    skill={"title": "x", "description": "d", "body": "b"},
+                )
+                assert result is False
+                assert "Device link rejected (400)" in caplog.text
+                assert "invalid declaration or catalog" in caplog.text
+                assert "Failed to link device:" not in caplog.text
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_401_reports_invalid_key(self, caplog):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="bad-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=401,
+                    payload={"error": {"message": "unknown key"}},
+                )
+                result = await client.link_device("macos", "my-mac")
+                assert result is False
+                assert "Device link unauthorized (401)" in caplog.text
+                assert "revoked" in caplog.text
+                assert "Failed to link device:" not in caplog.text
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_409_reports_conflict(self, caplog):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=409,
+                    payload={"error": {"message": "device already linked"}},
+                )
+                result = await client.link_device("macos", "my-mac")
+                assert result is False
+                assert "Device link conflict (409)" in caplog.text
+                assert "already linked to another device" in caplog.text
+                assert "Failed to link device:" not in caplog.text
+        finally:
+            await client.close()
+
+
 class TestServerClientEventBus:
     """Test cases for ServerClient EventBus integration."""
 

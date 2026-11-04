@@ -584,6 +584,8 @@ class ServerClient:
         device_name: str,
         capabilities: dict | None = None,
         device_features: dict | None = None,
+        app: dict | None = None,
+        skill: dict | None = None,
     ) -> bool:
         """Link device with the server.
 
@@ -592,12 +594,18 @@ class ServerClient:
             device_name: Device hostname
             capabilities: Optional dict with 'triggers' and 'tools' capabilities
             device_features: Optional dict with device characteristics (version, arch, etc.)
+            app: Optional app identity block (code, title, version)
+            skill: Optional skill declaration block; requires app
 
         Returns:
             True if device was linked successfully, False otherwise.
         """
         if not self._server_url or not self._device_key:
             logger.warning("Server URL or device key not configured, skipping link")
+            return False
+
+        if skill is not None and app is None:
+            logger.error("Refusing to link with a skill block but no app block")
             return False
 
         url = f"{self._server_url}{ENDPOINT_DEVICE_LINK}"
@@ -610,6 +618,10 @@ class ServerClient:
             payload["deviceFeatures"] = device_features
         if capabilities:
             payload.update(capabilities)
+        if app is not None:
+            payload["app"] = app
+        if skill is not None:
+            payload["skill"] = skill
 
         try:
             session = await self._ensure_http_session()
@@ -624,6 +636,23 @@ class ServerClient:
                     logger.error(
                         f"Device link conflict (409): {error_msg}. "
                         "This connector key is probably already linked to another device."
+                    )
+                    return False
+                elif response.status == 400:
+                    body = await response.text()
+                    error_msg = self._parse_error_message(body)
+                    logger.error(
+                        f"Device link rejected (400): {error_msg}. "
+                        "The link request was rejected (invalid declaration or catalog); "
+                        "the catalog was not applied."
+                    )
+                    return False
+                elif response.status == 401:
+                    body = await response.text()
+                    error_msg = self._parse_error_message(body)
+                    logger.error(
+                        f"Device link unauthorized (401): {error_msg}. "
+                        "The connector key is unknown, revoked, or the app is disabled."
                     )
                     return False
                 elif response.status == 403:
