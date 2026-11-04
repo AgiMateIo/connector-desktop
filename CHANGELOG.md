@@ -16,6 +16,10 @@
   of one another when the window is made narrow
 - Saved JSON configs now end with a newline, so saving a plugin or the app
   config no longer leaves a one-character diff against the tracked file
+- Plugin enable switches now apply immediately: the manager reloads the saved
+  config, initializes a plugin that was disabled at startup, starts or stops
+  triggers, and re-declares the catalog. Previously only the JSON file
+  changed, so the switch appeared to do nothing until a restart
 
 ### Changed
 - Settings tabs: the Device tab is now Info, and the backend connection switch

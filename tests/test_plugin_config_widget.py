@@ -118,6 +118,33 @@ class TestSaving:
 
         assert config_path.read_text(encoding="utf-8").endswith("\n")
 
+    def test_a_changed_config_calls_the_save_handler(self, config_path):
+        from ui.settings import PluginConfigWidget
+
+        seen = []
+        card = PluginConfigWidget(
+            "file_watcher", "File Watcher", config_path, on_saved=seen.append
+        )
+        card.enabled_check.setChecked(False)
+
+        card.save_config()
+
+        assert seen == ["file_watcher"]
+        card.deleteLater()
+
+    def test_an_unchanged_config_does_not_call_the_save_handler(self, config_path):
+        from ui.settings import PluginConfigWidget
+
+        seen = []
+        card = PluginConfigWidget(
+            "file_watcher", "File Watcher", config_path, on_saved=seen.append
+        )
+
+        card.save_config()
+
+        assert seen == []
+        card.deleteLater()
+
 
 class TestEnabledSwitch:
     def test_enabled_is_a_switch(self, card):

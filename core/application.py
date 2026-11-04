@@ -408,6 +408,8 @@ class Application:
         Args:
             plugin_id: ID of the plugin whose config was saved
         """
+        self._update_tray_menu()
+
         backend_enabled = self.config_manager.get("backend", "enabled") == "enabled"
         device_key = self.config_manager.get("device_key", "")
         if not backend_enabled or not device_key:

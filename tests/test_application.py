@@ -314,6 +314,23 @@ class TestApplicationEventHandling:
             # Close the un-awaited coroutine to avoid warnings
             create_task_mock.call_args[0][0].close()
 
+    def test_capabilities_changed_updates_tray_menu(self, mock_dependencies):
+        """Enabling or disabling a plugin must refresh its tray status."""
+        mock_dependencies["config_manager"].get.side_effect = lambda key, default=None: {
+            "backend": "enabled",
+            "device_key": "test-key-1234567890",
+        }.get(key, default)
+        application = Application(**mock_dependencies)
+
+        with patch.object(application, "_create_task") as create_task_mock, patch.object(
+            application, "_update_tray_menu"
+        ) as update_mock:
+            application.event_bus.publish(
+                Topics.PLUGIN_CAPABILITIES_CHANGED, "visual_buttons"
+            )
+            update_mock.assert_called_once()
+            create_task_mock.call_args[0][0].close()
+
     def test_capabilities_changed_skipped_when_backend_disabled(self, mock_dependencies):
         """Test that re-link is skipped when backend is disabled."""
         mock_dependencies["config_manager"].get.side_effect = lambda key, default=None: {

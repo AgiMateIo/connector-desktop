@@ -1,10 +1,21 @@
 """Tests for core.plugin_manager module."""
 
+import json
+import shutil
+
 import pytest
 from pathlib import Path
 from core.plugin_manager import PluginManager
 from core.plugin_base import PluginEvent
 from core.models import ToolResult
+
+
+def _copy_mock_plugins(tmp_path: Path) -> Path:
+    """Copy the shared fixtures so a test can edit their config files."""
+    source = Path(__file__).parent / "fixtures" / "mock_plugins"
+    target = tmp_path / "plugins"
+    shutil.copytree(source, target)
+    return target
 
 
 class TestPluginManagerInit:
@@ -544,6 +555,116 @@ class TestPluginCapabilities:
         caps = manager.get_capabilities()
 
         assert caps == {"triggers": {}, "tools": {}}
+
+
+class TestApplyConfig:
+    """A saved config must reach the running plugin, not just the file."""
+
+    @staticmethod
+    def _write_enabled(plugin, enabled: bool) -> None:
+        data = json.loads(plugin.config_path.read_text())
+        data["enabled"] = enabled
+        plugin.config_path.write_text(json.dumps(data, indent=2) + "\n")
+
+    @pytest.mark.asyncio
+    async def test_disabling_a_running_trigger_stops_it(self, tmp_path):
+        plugins = _copy_mock_plugins(tmp_path)
+        manager = PluginManager(plugins)
+        manager.discover_plugins()
+        await manager.initialize_all()
+        await manager.start_triggers()
+        trigger = manager.triggers["mock_trigger"]
+        assert trigger.running is True
+
+        self._write_enabled(trigger, False)
+        await manager.apply_config("mock_trigger")
+
+        assert trigger.enabled is False
+        assert trigger.running is False
+
+    @pytest.mark.asyncio
+    async def test_enabling_a_disabled_trigger_initializes_and_starts_it(self, tmp_path):
+        plugins = _copy_mock_plugins(tmp_path)
+        config_path = plugins / "triggers" / "mock_trigger" / "config.json"
+        data = json.loads(config_path.read_text())
+        data["enabled"] = False
+        config_path.write_text(json.dumps(data, indent=2) + "\n")
+
+        manager = PluginManager(plugins)
+        manager.discover_plugins()
+        await manager.initialize_all()
+        trigger = manager.triggers["mock_trigger"]
+        assert trigger.initialized is False
+        assert trigger.running is False
+
+        data["enabled"] = True
+        config_path.write_text(json.dumps(data, indent=2) + "\n")
+        await manager.apply_config("mock_trigger")
+
+        assert trigger.initialized is True
+        assert trigger.running is True
+
+    @pytest.mark.asyncio
+    async def test_disabling_a_tool_blocks_execution(self, tmp_path):
+        plugins = _copy_mock_plugins(tmp_path)
+        manager = PluginManager(plugins)
+        manager.discover_plugins()
+        await manager.initialize_all()
+        tool = manager.tools["mock_tool"]
+
+        self._write_enabled(tool, False)
+        await manager.apply_config("mock_tool")
+
+        result = await manager.execute_tool("MOCK_TOOL", {})
+        assert result.success is False
+        assert "disabled" in result.error.lower()
+        assert manager.get_capabilities()["tools"] == {}
+
+    @pytest.mark.asyncio
+    async def test_enabling_a_disabled_tool_initializes_it(self, tmp_path):
+        plugins = _copy_mock_plugins(tmp_path)
+        config_path = plugins / "tools" / "mock_tool" / "config.json"
+        data = json.loads(config_path.read_text())
+        data["enabled"] = False
+        config_path.write_text(json.dumps(data, indent=2) + "\n")
+
+        manager = PluginManager(plugins)
+        manager.discover_plugins()
+        await manager.initialize_all()
+        tool = manager.tools["mock_tool"]
+        assert tool.initialized is False
+
+        data["enabled"] = True
+        config_path.write_text(json.dumps(data, indent=2) + "\n")
+        await manager.apply_config("mock_tool")
+
+        assert tool.initialized is True
+        result = await manager.execute_tool("MOCK_TOOL", {})
+        assert result.success is True
+
+    @pytest.mark.asyncio
+    async def test_unknown_plugin_is_a_noop(self, tmp_path):
+        manager = PluginManager(tmp_path / "plugins")
+        manager.discover_plugins()
+
+        await manager.apply_config("missing")
+
+    @pytest.mark.asyncio
+    async def test_applying_announces_capabilities(self, tmp_path):
+        from core.event_bus import EventBus, Topics
+
+        plugins = _copy_mock_plugins(tmp_path)
+        bus = EventBus()
+        seen = []
+        bus.subscribe(Topics.PLUGIN_CAPABILITIES_CHANGED, seen.append)
+        manager = PluginManager(plugins, event_bus=bus)
+        manager.discover_plugins()
+        await manager.initialize_all()
+
+        self._write_enabled(manager.tools["mock_tool"], False)
+        await manager.apply_config("mock_tool")
+
+        assert seen == ["mock_tool"]
 
 
 class TestPluginProperties:

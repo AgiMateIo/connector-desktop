@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from PySide6.QtWidgets import (
     QDialog,
@@ -348,7 +348,11 @@ class SettingsWindow(QDialog):
         self.trigger_widgets: dict[str, "PluginConfigWidget"] = {}
         for plugin_id, plugin in self.plugin_manager.triggers.items():
             plugin_widget = PluginConfigWidget(
-                plugin_id, plugin.name, plugin.config_path, theme=self._theme
+                plugin_id,
+                plugin.name,
+                plugin.config_path,
+                theme=self._theme,
+                on_saved=self._on_plugin_config_saved,
             )
             self.trigger_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
@@ -364,7 +368,11 @@ class SettingsWindow(QDialog):
         self.tool_widgets: dict[str, "PluginConfigWidget"] = {}
         for plugin_id, plugin in self.plugin_manager.tools.items():
             plugin_widget = PluginConfigWidget(
-                plugin_id, plugin.name, plugin.config_path, theme=self._theme
+                plugin_id,
+                plugin.name,
+                plugin.config_path,
+                theme=self._theme,
+                on_saved=self._on_plugin_config_saved,
             )
             self.tool_widgets[plugin_id] = plugin_widget
             self.plugins_layout.addWidget(plugin_widget)
@@ -374,6 +382,19 @@ class SettingsWindow(QDialog):
         layout.addWidget(scroll)
 
         return widget
+
+    def _on_plugin_config_saved(self, plugin_id: str) -> None:
+        """Apply a saved plugin config to its running instance."""
+        if not self.plugin_manager:
+            return
+
+        apply_config = getattr(self.plugin_manager, "apply_config", None)
+        if apply_config is None:
+            return
+
+        result = apply_config(plugin_id)
+        if asyncio.iscoroutine(result):
+            self._create_task(result)
 
     def _section_label(self, text: str) -> QLabel:
         """A section heading in the accent, set small and wide like the brand's."""
@@ -790,6 +811,7 @@ class PluginConfigWidget(QGroupBox):
         plugin_name: str,
         config_path: Path,
         theme: branding.Theme | None = None,
+        on_saved: Callable[[str], None] | None = None,
     ):
         super().__init__(plugin_name)
         self.plugin_id = plugin_id
@@ -797,6 +819,7 @@ class PluginConfigWidget(QGroupBox):
         self._config: dict = {}
         self._expanded = False
         self._theme = theme or branding.current_theme()
+        self._on_saved = on_saved
 
         self._setup_ui()
         self._load_config()
@@ -909,15 +932,21 @@ class PluginConfigWidget(QGroupBox):
         self._update_summary()
 
     def save_config(self) -> None:
-        """Save plugin configuration."""
+        """Save plugin configuration and apply it when it changed."""
         try:
+            previous = self._config
+
             # Parse the edited JSON
             config_text = self.config_edit.toPlainText()
-            if config_text.strip():
-                self._config = json.loads(config_text)
+            new_config = (
+                json.loads(config_text) if config_text.strip() else dict(previous)
+            )
 
             # Update enabled state
-            self._config["enabled"] = self.enabled_check.isChecked()
+            new_config["enabled"] = self.enabled_check.isChecked()
+
+            changed = new_config != previous
+            self._config = new_config
 
             # Save to file
             with open(self.config_path, "w", encoding="utf-8") as f:
@@ -925,6 +954,14 @@ class PluginConfigWidget(QGroupBox):
                 f.write("\n")
 
             logger.info(f"Saved plugin config: {self.plugin_id}")
+
+            if changed and self._on_saved is not None:
+                try:
+                    self._on_saved(self.plugin_id)
+                except Exception as e:
+                    logger.error(
+                        f"Failed to apply plugin config {self.plugin_id}: {e}"
+                    )
         except json.JSONDecodeError as e:
             logger.error(f"Invalid JSON in plugin config {self.plugin_id}: {e}")
             QMessageBox.warning(

@@ -1,5 +1,6 @@
 """Tests for settings validation."""
 
+import asyncio
 import pytest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -555,3 +556,19 @@ class TestSettingsLinkDevice:
         assert settings_window.config_manager.get("device_key") != "bad-key"
         assert settings_window.config_manager.get("device_linked") is False
         assert linked == []
+
+
+class TestPluginConfigApply:
+    """A plugin switch must reach the running plugin, not just the JSON file."""
+
+    @pytest.mark.asyncio
+    async def test_saved_plugin_config_is_applied(self, settings_window):
+        manager = MagicMock()
+        manager.apply_config = AsyncMock()
+        settings_window.plugin_manager = manager
+
+        settings_window._on_plugin_config_saved("file_watcher")
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+        manager.apply_config.assert_awaited_once_with("file_watcher")

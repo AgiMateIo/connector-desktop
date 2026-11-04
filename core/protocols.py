@@ -106,6 +106,10 @@ class IPluginManager(Protocol):
         """Initialize all loaded plugins."""
         ...
 
+    async def apply_config(self, plugin_id: str) -> None:
+        """Apply a saved plugin config to its running instance."""
+        ...
+
     async def shutdown_all(self) -> None:
         """Shutdown all loaded plugins."""
         ...

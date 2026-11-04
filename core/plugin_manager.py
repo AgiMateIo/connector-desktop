@@ -54,6 +54,7 @@ class PluginManager:
         self._tool_handlers: dict[str, ToolPlugin] = {}
         self._event_handlers: list[Callable[[PluginEvent], None]] = []
         self._plugin_errors: list[PluginError] = []
+        self._initialized_plugins: set[str] = set()
         self._event_bus = event_bus
 
     def on_event(self, handler: Callable[[PluginEvent], None]) -> None:
@@ -255,6 +256,7 @@ class PluginManager:
             if plugin.enabled:
                 try:
                     await plugin.initialize()
+                    self._initialized_plugins.add(plugin.plugin_id)
                     logger.info(f"Initialized plugin: {plugin.name}")
                 except Exception as e:
                     self._record_error(
@@ -265,6 +267,47 @@ class PluginManager:
                         fatal=False  # Non-fatal - plugin is loaded but not initialized
                     )
                     logger.error(f"Failed to initialize plugin {plugin.name}: {e}")
+
+    async def apply_config(self, plugin_id: str) -> None:
+        """Apply a saved config to the loaded plugin.
+
+        Reloads the file, initializes a plugin that was disabled at startup,
+        and starts or stops a trigger to match its enabled state. Capabilities
+        are announced after the state is applied, so the next link carries the
+        new catalog.
+        """
+        plugin = self._triggers.get(plugin_id) or self._tools.get(plugin_id)
+        if plugin is None:
+            logger.warning(f"Cannot apply config: plugin '{plugin_id}' is not loaded")
+            return
+
+        plugin.load_config()
+
+        if plugin.enabled and plugin.plugin_id not in self._initialized_plugins:
+            try:
+                await plugin.initialize()
+                self._initialized_plugins.add(plugin.plugin_id)
+                logger.info(f"Initialized plugin: {plugin.name}")
+            except Exception as e:
+                self._record_error(plugin.plugin_id, plugin.name, "initialize", e)
+                logger.error(f"Failed to initialize plugin {plugin.name}: {e}")
+                return
+
+        if isinstance(plugin, TriggerPlugin):
+            try:
+                if plugin.enabled and not plugin.running:
+                    await plugin.start()
+                    logger.info(f"Started trigger: {plugin.name}")
+                elif not plugin.enabled and plugin.running:
+                    await plugin.stop()
+                    logger.info(f"Stopped trigger: {plugin.name}")
+            except Exception as e:
+                action = "start" if plugin.enabled else "stop"
+                self._record_error(plugin.plugin_id, plugin.name, action, e)
+                logger.error(f"Failed to {action} trigger {plugin.name}: {e}")
+                return
+
+        self._handle_plugin_config_saved(plugin)
 
     async def shutdown_all(self) -> None:
         """Shutdown all loaded plugins."""
@@ -278,6 +321,8 @@ class PluginManager:
                 logger.info(f"Shutdown plugin: {plugin.name}")
             except Exception as e:
                 logger.error(f"Failed to shutdown plugin {plugin.name}: {e}")
+
+        self._initialized_plugins.clear()
 
     async def start_triggers(self) -> None:
         """Start all trigger plugins."""
