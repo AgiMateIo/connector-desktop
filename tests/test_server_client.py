@@ -1744,8 +1744,8 @@ class TestLinkDeviceDeclaration:
                 result = await client.link_device("macos", "my-mac")
                 assert result is False
                 assert client.last_link_error == (
-                    "Authorization failed. Check the device key. "
-                    "It must be the app key, not the user JWT."
+                    "Authorization failed. Check the app key. "
+                    "Use the app key (appk...), not the user JWT."
                 )
                 assert "Device link unauthorized (401)" in caplog.text
                 assert "revoked" in caplog.text
@@ -1770,7 +1770,7 @@ class TestLinkDeviceDeclaration:
                 result = await client.link_device("macos", "my-mac")
                 assert result is False
                 assert client.last_link_error == (
-                    "This device key is already linked to another device."
+                    "This app key is already linked to another device."
                 )
                 assert "Device link conflict (409)" in caplog.text
                 assert "already linked to another device" in caplog.text

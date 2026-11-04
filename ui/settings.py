@@ -185,9 +185,9 @@ class SettingsWindow(QDialog):
 
         self.device_key_edit = QLineEdit()
         self.device_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.device_key_edit.setPlaceholderText("Enter device key")
+        self.device_key_edit.setPlaceholderText("Enter the app key (appk...)")
         self.device_key_edit.setMinimumWidth(350)
-        server_layout.addRow("Device Key:", self.device_key_edit)
+        server_layout.addRow("App Key:", self.device_key_edit)
 
         self.auto_connect_check = QCheckBox("Auto-connect on startup")
         server_layout.addRow("", self.auto_connect_check)
@@ -453,15 +453,15 @@ class SettingsWindow(QDialog):
 
     def _validate_device_key(self, device_key: str) -> tuple[bool, str]:
         """
-        Validate device key.
+        Validate app key.
 
         Returns:
             (is_valid, error_message) tuple
         """
-        # Device key can be empty, but if provided should be reasonable length
+        # App key can be empty, but if provided should be reasonable length
         stripped = device_key.strip() if device_key else ""
         if stripped and len(stripped) < 10:
-            return False, "Device Key must be at least 10 characters if provided"
+            return False, "App Key must be at least 10 characters if provided"
 
         return True, ""
 
@@ -558,7 +558,7 @@ class SettingsWindow(QDialog):
             return
 
         if not device_key:
-            QMessageBox.warning(self, "Link Device", "Please enter Device Key first.")
+            QMessageBox.warning(self, "Link Device", "Please enter the app key first.")
             return
 
         # Update UI to show linking in progress

@@ -608,7 +608,7 @@ class ServerClient:
         """
         self._last_link_error = None
         if not self._server_url or not self._device_key:
-            self._last_link_error = "Server URL or device key is not configured."
+            self._last_link_error = "Server URL or app key is not configured."
             logger.warning("Server URL or device key not configured, skipping link")
             return False
 
@@ -643,7 +643,7 @@ class ServerClient:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
                     self._last_link_error = (
-                        "This device key is already linked to another device."
+                        "This app key is already linked to another device."
                     )
                     logger.error(
                         f"Device link conflict (409): {error_msg}. "
@@ -667,8 +667,8 @@ class ServerClient:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
                     self._last_link_error = (
-                        "Authorization failed. Check the device key. "
-                        "It must be the app key, not the user JWT."
+                        "Authorization failed. Check the app key. "
+                        "Use the app key (appk...), not the user JWT."
                     )
                     logger.error(
                         f"Device link unauthorized (401): {error_msg}. "
@@ -679,7 +679,7 @@ class ServerClient:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
                     self._last_link_error = (
-                        "The server refused the link request. Check the connector key."
+                        "The server refused the link request. Check the app key."
                     )
                     logger.error(f"Device link forbidden (403): {error_msg}")
                     return False

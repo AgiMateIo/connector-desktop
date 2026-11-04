@@ -261,8 +261,8 @@ class TestSettingsLinkDevice:
         mock_client = MagicMock()
         mock_client.link_device = AsyncMock(return_value=False)
         mock_client.last_link_error = (
-            "Authorization failed. Check the device key. "
-            "It must be the app key, not the user JWT."
+            "Authorization failed. Check the app key. "
+            "Use the app key (appk...), not the user JWT."
         )
         mock_client.close = AsyncMock()
 
@@ -271,7 +271,7 @@ class TestSettingsLinkDevice:
 
         assert (
             settings_window.link_status_label.text()
-            == "Authorization failed. Check the device key. "
-            "It must be the app key, not the user JWT."
+            == "Authorization failed. Check the app key. "
+            "Use the app key (appk...), not the user JWT."
         )
         assert settings_window.link_btn.isEnabled() is True
