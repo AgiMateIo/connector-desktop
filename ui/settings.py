@@ -811,6 +811,19 @@ class PluginConfigWidget(QGroupBox):
         header.setContentsMargins(0, 0, 0, 0)
         header.setSpacing(12)
 
+        # Configure leads; the summary sits beside it, and the switch trails
+        # at the right edge.
+        self.configure_btn = QPushButton("Configure")
+        self.configure_btn.clicked.connect(self._toggle_config)
+        header.addWidget(self.configure_btn)
+
+        # What the Configure button opens, said in one line while collapsed.
+        self.summary_label = QLabel()
+        branding.caption(self.summary_label)
+        header.addWidget(self.summary_label)
+
+        header.addStretch()
+
         # Enabled switch: a tick reads as "selected", a switch as "this
         # plugin runs". The track already says ON/OFF, so the visible label
         # would only repeat it; the name stays for screen readers and hover.
@@ -821,16 +834,6 @@ class PluginConfigWidget(QGroupBox):
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )
         header.addWidget(self.enabled_check)
-        header.addStretch()
-
-        # What the Configure button opens, said in one line while collapsed.
-        self.summary_label = QLabel()
-        branding.caption(self.summary_label)
-        header.addWidget(self.summary_label)
-
-        self.configure_btn = QPushButton("Configure")
-        self.configure_btn.clicked.connect(self._toggle_config)
-        header.addWidget(self.configure_btn)
 
         layout.addLayout(header)
 

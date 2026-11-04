@@ -29,6 +29,8 @@
   aligns with the header, cards use one 12 px rhythm, group padding is the
   only card inset, and form rows breathe at 8 px. The Settings window opens
   tall enough for General to fit without a scrollbar
+- Plugin cards put Configure and the config summary on the left, with the
+  enable switch at the right edge
 
 ## [0.3.1] - 2026-10-29
 

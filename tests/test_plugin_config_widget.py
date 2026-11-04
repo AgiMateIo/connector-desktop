@@ -75,6 +75,13 @@ class TestCollapsedCard:
         assert header.contentsMargins().left() == 0
         assert header.spacing() == 12
 
+    def test_configure_leads_and_the_switch_trails(self, card):
+        header = card.layout().itemAt(0).layout()
+
+        assert header.itemAt(0).widget() is card.configure_btn
+        assert header.itemAt(1).widget() is card.summary_label
+        assert header.itemAt(header.count() - 1).widget() is card.enabled_check
+
 
 class TestExpandedCard:
     """The editor gets a height the scroll layout cannot squeeze away."""
