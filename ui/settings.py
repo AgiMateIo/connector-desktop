@@ -790,8 +790,11 @@ class PluginConfigWidget(QGroupBox):
         header.setSpacing(10)
 
         # Enabled switch: a tick reads as "selected", a switch as "this
-        # plugin runs".
-        self.enabled_check = ToggleSwitch("Enabled", self._theme)
+        # plugin runs". The track already says ON/OFF, so the visible label
+        # would only repeat it; the name stays for screen readers and hover.
+        self.enabled_check = ToggleSwitch("", self._theme)
+        self.enabled_check.setAccessibleName("Enabled")
+        self.enabled_check.setToolTip("Enabled")
         self.enabled_check.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
         )

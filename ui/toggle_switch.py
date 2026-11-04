@@ -48,12 +48,9 @@ class ToggleSwitch(QAbstractButton):
 
     def sizeHint(self) -> QSize:
         metrics = self.fontMetrics()
-        width = (
-            metrics.horizontalAdvance(self.text())
-            + self.LABEL_GAP
-            + self.TRACK_WIDTH
-            + self.TRACK_MARGIN
-        )
+        label = metrics.horizontalAdvance(self.text())
+        gap = self.LABEL_GAP if label else 0
+        width = label + gap + self.TRACK_WIDTH + self.TRACK_MARGIN
         height = max(metrics.height(), self.TRACK_HEIGHT) + 8
         return QSize(width, height)
 
@@ -88,18 +85,19 @@ class ToggleSwitch(QAbstractButton):
 
         # Label, left. A custom paint does not inherit the stylesheet colour,
         # so both states are stated here.
-        painter.setPen(QColor(theme.foreground if enabled else theme.muted))
-        label_rect = QRectF(
-            0,
-            0,
-            max(0.0, track.left() - self.LABEL_GAP),
-            self.height(),
-        )
-        painter.drawText(
-            label_rect,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self.text(),
-        )
+        if self.text():
+            painter.setPen(QColor(theme.foreground if enabled else theme.muted))
+            label_rect = QRectF(
+                0,
+                0,
+                max(0.0, track.left() - self.LABEL_GAP),
+                self.height(),
+            )
+            painter.drawText(
+                label_rect,
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                self.text(),
+            )
 
         if not enabled:
             fill, border = theme.surface, theme.border

@@ -100,6 +100,16 @@ class TestToggleSwitch:
         )
         assert hint.height() >= ToggleSwitch.TRACK_HEIGHT
 
+    def test_no_label_sizes_to_the_track(self, qt_app):
+        from ui import branding
+        from ui.toggle_switch import ToggleSwitch
+
+        switch = ToggleSwitch("", branding.DARK)
+
+        assert switch.sizeHint().width() == (
+            ToggleSwitch.TRACK_WIDTH + ToggleSwitch.TRACK_MARGIN
+        )
+
     @pytest.mark.parametrize("theme_name", ["DARK", "LIGHT"])
     @pytest.mark.parametrize("checked", [False, True])
     def test_paints_both_states_in_both_themes(self, qt_app, theme_name, checked):

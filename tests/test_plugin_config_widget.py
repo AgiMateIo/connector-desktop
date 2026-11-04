@@ -100,6 +100,12 @@ class TestEnabledSwitch:
 
         assert isinstance(card.enabled_check, ToggleSwitch)
 
+    def test_enabled_switch_has_no_visible_label(self, card):
+        # ON/OFF is already written in the track; the name remains for
+        # assistive technology and the tooltip.
+        assert card.enabled_check.text() == ""
+        assert card.enabled_check.accessibleName() == "Enabled"
+
     def test_saving_keeps_the_switch_state(self, card, config_path):
         card.enabled_check.setChecked(False)
 
