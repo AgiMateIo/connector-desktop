@@ -20,7 +20,8 @@ DEFAULT_MAX_RECONNECT_ATTEMPTS = 10
 TOOL_CALL_HISTORY_SIZE = 256
 
 # Application Identifiers
-APP_NAME = "Agimate Desktop"
+APP_NAME = "AgiMate Desktop"
+APP_CODE = "desktop"
 APP_SOURCE_ID = "desktop-agent"
 
 # The version the app reports to the backend, and the one the macOS bundle

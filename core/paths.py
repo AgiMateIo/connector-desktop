@@ -47,6 +47,11 @@ def get_plugins_dir() -> Path:
     return get_app_dir() / 'plugins'
 
 
+def get_resources_dir() -> Path:
+    """Get the bundled resources directory (skills, etc.)."""
+    return get_app_dir() / "resources"
+
+
 def get_config_path() -> Path:
     """Get the main config file path."""
     return get_data_dir() / 'config.json'

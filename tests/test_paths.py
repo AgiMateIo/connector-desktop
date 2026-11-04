@@ -3,7 +3,14 @@
 import pytest
 import sys
 from pathlib import Path
-from core.paths import get_app_dir, get_data_dir, get_plugins_dir, get_config_path, is_bundled
+from core.paths import (
+    get_app_dir,
+    get_data_dir,
+    get_plugins_dir,
+    get_resources_dir,
+    get_config_path,
+    is_bundled,
+)
 
 
 class TestGetAppDir:
@@ -113,6 +120,19 @@ class TestGetPluginsDir:
         plugins_dir = get_plugins_dir()
 
         assert str(plugins_dir) == "/tmp/test_bundle/plugins"
+
+
+class TestGetResourcesDir:
+    """Test cases for get_resources_dir()."""
+
+    def test_script_mode(self, monkeypatch):
+        monkeypatch.delattr("sys.frozen", raising=False)
+        assert get_resources_dir() == get_app_dir() / "resources"
+
+    def test_bundled_mode(self, monkeypatch):
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        monkeypatch.setattr(sys, "_MEIPASS", "/tmp/test_bundle", raising=False)
+        assert str(get_resources_dir()) == "/tmp/test_bundle/resources"
 
 
 class TestGetConfigPath:
