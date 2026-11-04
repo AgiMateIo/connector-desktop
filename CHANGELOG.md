@@ -25,6 +25,10 @@
   backend, MCP server, and the plugin cards. The switch states its state in
   the track, so "on" is not just a tick mark; the plugin card switch no longer
   repeats "Enabled" beside it
+- Spacing pass across Settings and the Visual Buttons window: tab content
+  aligns with the header, cards use one 12 px rhythm, group padding is the
+  only card inset, and form rows breathe at 8 px. The Settings window opens
+  tall enough for General to fit without a scrollbar
 
 ## [0.3.1] - 2026-10-29
 

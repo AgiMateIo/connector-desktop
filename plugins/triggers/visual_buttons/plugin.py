@@ -123,7 +123,7 @@ class VisualButtonsWindow(QDialog):
 
         # Always on top toggle, with the connector mark alongside it
         top_bar = QHBoxLayout()
-        top_bar.setSpacing(10)
+        top_bar.setSpacing(12)
 
         mark = QLabel()
         mark.setPixmap(branding.mark_pixmap(20))
@@ -162,6 +162,8 @@ class VisualButtonsWindow(QDialog):
         """Create the buttons tab with grid layout."""
         widget = QWidget()
         layout = QVBoxLayout(widget)
+        layout.setContentsMargins(0, 12, 0, 0)
+        layout.setSpacing(12)
 
         # Scroll area for buttons
         scroll = QScrollArea()
@@ -170,8 +172,8 @@ class VisualButtonsWindow(QDialog):
 
         scroll_content = QWidget()
         grid = QGridLayout(scroll_content)
-        grid.setSpacing(10)
-        grid.setContentsMargins(2, 2, 2, 2)
+        grid.setSpacing(12)
+        grid.setContentsMargins(0, 0, 0, 0)
 
         buttons = self.plugin.get_config("buttons", [])
         columns = self.plugin.get_config("grid_columns", 3)
@@ -219,10 +221,14 @@ class VisualButtonsWindow(QDialog):
         """Create the config tab."""
         widget = QWidget()
         layout = QVBoxLayout(widget)
+        layout.setContentsMargins(0, 12, 0, 0)
+        layout.setSpacing(12)
 
         # Config editor
         config_group = QGroupBox("Configuration (JSON)")
         config_layout = QVBoxLayout(config_group)
+        config_layout.setContentsMargins(0, 0, 0, 0)
+        config_layout.setSpacing(12)
 
         self.config_edit = QTextEdit()
         branding.mono(self.config_edit)

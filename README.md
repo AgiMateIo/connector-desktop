@@ -10,7 +10,7 @@ Cross-platform system tray agent with plugin architecture for triggers and tools
 - 🌐 **Server Integration** — HTTP triggers and WebSocket tools via Centrifugo
 - 🎯 **System Tray** — Background agent with tray icon
 - 🔄 **Robust Error Handling** — Automatic retry with exponential backoff
-- ✅ **Well Tested** — 643 tests with 97% coverage on core components
+- ✅ **Well Tested** — 649 tests with 97% coverage on core components
 - 📦 **Bundled Apps** — Single executable with PyInstaller
 
 ## Architecture
@@ -69,7 +69,7 @@ uv sync
 
 ### Running Tests
 
-The project uses pytest with comprehensive test coverage (643 tests).
+The project uses pytest with comprehensive test coverage (649 tests).
 
 #### Run All Tests
 
@@ -183,7 +183,7 @@ agimate-desktop/
 ├── resources/              # Bundled agent resources
 │   └── skills/
 │       └── app-desktop.md  # Agent skill body sent at link time
-└── tests/                  # Comprehensive test suite (643 tests)
+└── tests/                  # Comprehensive test suite (649 tests)
     ├── conftest.py         # Shared fixtures
     ├── test_application.py # Application tests
     ├── test_di_container.py # DI container tests

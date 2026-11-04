@@ -62,6 +62,19 @@ class TestCollapsedCard:
 
         assert card.summary_label.text() == "No configuration yet"
 
+    def test_the_card_uses_the_group_padding_only(self, card):
+        margins = card.layout().contentsMargins()
+
+        assert (
+            margins.left(),
+            margins.top(),
+            margins.right(),
+            margins.bottom(),
+        ) == (0, 0, 0, 0)
+        header = card.layout().itemAt(0).layout()
+        assert header.contentsMargins().left() == 0
+        assert header.spacing() == 12
+
 
 class TestExpandedCard:
     """The editor gets a height the scroll layout cannot squeeze away."""

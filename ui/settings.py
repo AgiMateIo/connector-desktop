@@ -73,7 +73,7 @@ class SettingsWindow(QDialog):
 
         self.setWindowTitle("Agimate Desktop - Settings")
         self.setMinimumSize(600, 480)
-        self.resize(680, 540)
+        self.resize(680, 640)
         self.setWindowFlags(
             self.windowFlags() |
             Qt.WindowType.WindowStaysOnTopHint
@@ -190,11 +190,15 @@ class SettingsWindow(QDialog):
 
         content = QWidget()
         layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 12, 0, 12)
+        layout.setSpacing(12)
 
         # Server settings group
         server_group = QGroupBox("Server Connection")
         server_layout = QFormLayout(server_group)
         self._server_layout = server_layout
+        server_layout.setContentsMargins(0, 0, 0, 0)
+        server_layout.setVerticalSpacing(8)
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.backend_enabled_check = ToggleSwitch(
@@ -255,6 +259,8 @@ class SettingsWindow(QDialog):
         # Logging group
         log_group = QGroupBox("Logging")
         log_layout = QFormLayout(log_group)
+        log_layout.setContentsMargins(0, 0, 0, 0)
+        log_layout.setVerticalSpacing(8)
 
         self.log_level_combo = QComboBox()
         self.log_level_combo.addItems(["DEBUG", "INFO", "WARNING", "ERROR"])
@@ -270,11 +276,15 @@ class SettingsWindow(QDialog):
         """Create the MCP Server settings tab."""
         widget = QWidget()
         layout = QVBoxLayout(widget)
+        layout.setContentsMargins(0, 12, 0, 0)
+        layout.setSpacing(12)
 
         # MCP Server group
         mcp_group = QGroupBox("MCP Server (Streamable HTTP)")
         mcp_layout = QFormLayout(mcp_group)
         self._mcp_layout = mcp_layout
+        mcp_layout.setContentsMargins(0, 0, 0, 0)
+        mcp_layout.setVerticalSpacing(8)
         mcp_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.mcp_enabled_check = ToggleSwitch("Enable MCP server", self._theme)
@@ -320,6 +330,7 @@ class SettingsWindow(QDialog):
         """Create the plugins settings tab."""
         widget = QWidget()
         layout = QVBoxLayout(widget)
+        layout.setContentsMargins(0, 0, 0, 0)
 
         # Scroll area for plugins
         scroll = QScrollArea()
@@ -328,6 +339,8 @@ class SettingsWindow(QDialog):
 
         scroll_content = QWidget()
         self.plugins_layout = QVBoxLayout(scroll_content)
+        self.plugins_layout.setContentsMargins(0, 12, 0, 12)
+        self.plugins_layout.setSpacing(12)
 
         # Triggers section
         self.plugins_layout.addWidget(self._section_label("Triggers"))
@@ -390,10 +403,14 @@ class SettingsWindow(QDialog):
 
         content = QWidget()
         layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 12, 0, 12)
+        layout.setSpacing(12)
 
         # Device info group
         info_group = QGroupBox("Device Information")
         info_layout = QFormLayout(info_group)
+        info_layout.setContentsMargins(0, 0, 0, 0)
+        info_layout.setVerticalSpacing(8)
         info_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         device_id_edit = QLineEdit(self.device_info.device_id)
@@ -416,6 +433,8 @@ class SettingsWindow(QDialog):
         sys_info = self.device_info.get_system_info()
         sys_group = QGroupBox("System Information")
         sys_layout = QFormLayout(sys_group)
+        sys_layout.setContentsMargins(0, 0, 0, 0)
+        sys_layout.setVerticalSpacing(8)
         sys_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         for key, value in sys_info.items():
@@ -785,9 +804,12 @@ class PluginConfigWidget(QGroupBox):
     def _setup_ui(self) -> None:
         """Set up the UI."""
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
 
         header = QHBoxLayout()
-        header.setSpacing(10)
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(12)
 
         # Enabled switch: a tick reads as "selected", a switch as "this
         # plugin runs". The track already says ON/OFF, so the visible label

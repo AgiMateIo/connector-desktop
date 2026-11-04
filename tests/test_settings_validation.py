@@ -359,6 +359,89 @@ class TestSettingsLayout:
             app.setStyleSheet(previous)
 
 
+class TestSpacing:
+    """The window's spacing scale must hold across tabs and cards."""
+
+    def test_tab_content_starts_at_the_header_edge(self, settings_window):
+        from PySide6.QtWidgets import QApplication, QGroupBox
+        from ui import branding
+
+        app = QApplication.instance()
+        previous = app.styleSheet()
+        app.setStyleSheet(branding.stylesheet(branding.current_theme()))
+        try:
+            settings_window.show()
+            header = settings_window.layout().itemAt(0).widget()
+            header_x = header.mapTo(
+                settings_window, header.rect().topLeft()
+            ).x()
+
+            for index, title in (
+                (0, "Server Connection"),
+                (1, "MCP Server (Streamable HTTP)"),
+                (3, "Device Information"),
+            ):
+                settings_window.tabs.setCurrentIndex(index)
+                QApplication.processEvents()
+                tab = settings_window.tabs.currentWidget()
+                group = next(
+                    group
+                    for group in tab.findChildren(QGroupBox)
+                    if group.title() == title
+                )
+                assert (
+                    group.mapTo(settings_window, group.rect().topLeft()).x()
+                    == header_x
+                )
+        finally:
+            app.setStyleSheet(previous)
+
+    def test_plugins_tab_has_one_horizontal_inset(self, settings_window):
+        from PySide6.QtWidgets import QApplication
+
+        settings_window.show()
+        settings_window.tabs.setCurrentIndex(2)
+        QApplication.processEvents()
+
+        assert settings_window.plugins_tab.layout().contentsMargins().left() == 0
+        assert settings_window.plugins_layout.contentsMargins().left() == 0
+
+    def test_cards_keep_the_block_rhythm(self, settings_window):
+        from PySide6.QtWidgets import QApplication, QGroupBox
+
+        settings_window.show()
+        settings_window.tabs.setCurrentIndex(0)
+        QApplication.processEvents()
+
+        server = next(
+            group
+            for group in settings_window.general_tab.findChildren(QGroupBox)
+            if group.title() == "Server Connection"
+        )
+        logging = next(
+            group
+            for group in settings_window.general_tab.findChildren(QGroupBox)
+            if group.title() == "Logging"
+        )
+
+        assert logging.y() - (server.y() + server.height()) == 12
+
+    def test_form_uses_the_group_padding_only(self, settings_window):
+        from PySide6.QtWidgets import QGroupBox
+
+        server = next(
+            group
+            for group in settings_window.general_tab.findChildren(QGroupBox)
+            if group.title() == "Server Connection"
+        )
+
+        assert server.layout().contentsMargins().left() == 0
+        assert server.layout().verticalSpacing() == 8
+
+    def test_default_height_fits_the_general_tab(self, settings_window):
+        assert settings_window.height() == 640
+
+
 class TestSettingsLinkDevice:
     """The Settings link button must use the shared link implementation."""
 
