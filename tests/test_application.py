@@ -360,6 +360,9 @@ class TestApplicationEventHandling:
             MockSettingsWindow.assert_called_once()
             mock_window.show.assert_called_once()
             mock_window.exec.assert_not_called()
+            mock_window.link_succeeded.connect.assert_called_once_with(
+                application._on_link_succeeded
+            )
             assert application._settings_window is mock_window
 
     def test_handle_settings_request_reuses_open_window(self, mock_dependencies):
@@ -611,6 +614,52 @@ class TestApplicationServerReconnect:
             kwargs = mock_new_client.link_device.call_args.kwargs
             assert kwargs["app"]["code"] == "desktop"
             assert kwargs["skill"]["body"].strip()
+
+    def test_on_link_succeeded_schedules_reconnect(self, mock_dependencies):
+        """A successful Settings link must start the shared-client reconnect."""
+        application = Application(**mock_dependencies)
+
+        with patch.object(application, "_create_task") as create_task_mock:
+            application._on_link_succeeded()
+
+            create_task_mock.assert_called_once()
+            # Close the un-awaited coroutine to avoid warnings
+            create_task_mock.call_args[0][0].close()
+
+    @pytest.mark.asyncio
+    async def test_reconnect_after_link_connects_without_relinking(self, mock_dependencies):
+        """The link already declared the catalog; only the client must connect.
+
+        This runs even when auto_connect is off: pressing Link is an explicit
+        request to be reachable, exactly like the tray's Connect action.
+        """
+        mock_dependencies["config_manager"].get.side_effect = lambda key, default=None: {
+            "server_url": "http://new-server.com",
+            "device_key": "new-key",
+            "reconnect_interval": 5000,
+            "auto_connect": False,
+        }.get(key, default)
+
+        application = Application(**mock_dependencies)
+
+        with patch("core.server_client.ServerClient") as MockServerClient:
+            mock_new_client = MagicMock()
+            mock_new_client.connect = AsyncMock()
+            MockServerClient.return_value = mock_new_client
+
+            await application._reconnect_after_link()
+
+            mock_dependencies["server_client"].close.assert_awaited_once()
+            MockServerClient.assert_called_once_with(
+                server_url="http://new-server.com",
+                device_key="new-key",
+                device_id="test-device",
+                reconnect_interval=5000,
+                event_bus=mock_dependencies["event_bus"],
+            )
+            mock_new_client.connect.assert_awaited_once()
+            mock_new_client.link_device.assert_not_called()
+            assert application.server_client is mock_new_client
 
 
 class TestRelinkOnForbidden:

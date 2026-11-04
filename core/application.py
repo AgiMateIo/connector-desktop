@@ -317,6 +317,7 @@ class Application:
             device_info=self.device_info
         )
         settings_window.settings_changed.connect(self._on_settings_changed_signal)
+        settings_window.link_succeeded.connect(self._on_link_succeeded)
         settings_window.finished.connect(self._on_settings_window_closed)
         # show() instead of exec(): exec() spins a nested Qt event loop, which
         # under qasync re-enters pending asyncio tasks and stalls the whole
@@ -335,6 +336,18 @@ class Application:
     def _on_settings_changed_signal(self) -> None:
         """Qt signal handler - publishes to event bus."""
         self.event_bus.publish(Topics.UI_SETTINGS_CHANGED, None)
+
+    def _on_link_succeeded(self) -> None:
+        """Connect the shared client after Settings linked the device.
+
+        Settings links through a short-lived client and closes it. The
+        application's own client is the one that receives tool calls via
+        Centrifugo, so it has to be rebuilt with the saved credentials and
+        subscribed. This is a manual action, like the tray's Connect: it does
+        not wait for auto_connect.
+        """
+        logger.info("Device linked from Settings, connecting the shared client")
+        self._create_task(self._reconnect_after_link())
 
     def _handle_settings_changed(self, data: None) -> None:
         """Handle settings changed - reload configuration.
@@ -461,14 +474,11 @@ class Application:
         # Step 2: Connect to Centrifugo
         await self.server_client.connect()
 
-    async def _reconnect_server(self) -> None:
-        """Reconnect to server with new settings."""
-        await self.server_client.close()
-
-        # Create new server client with updated config
+    def _create_server_client(self) -> IServerClient:
+        """Build a server client from the current saved configuration."""
         from .server_client import ServerClient
 
-        self.server_client = ServerClient(
+        return ServerClient(
             server_url=self.config_manager.get("server_url", ""),
             device_key=self.config_manager.get("device_key", ""),
             device_id=self.device_info.device_id,
@@ -476,8 +486,24 @@ class Application:
             event_bus=self.event_bus
         )
 
+    async def _reconnect_server(self) -> None:
+        """Reconnect to server with new settings."""
+        await self.server_client.close()
+
+        self.server_client = self._create_server_client()
+
         if self.config_manager.get("auto_connect", True):
             await self._connect_with_linking()
+
+    async def _reconnect_after_link(self) -> None:
+        """Connect the shared client after Settings linked the device.
+
+        The Settings link already declared the full catalog, so the client
+        only needs fresh credentials from config and a Centrifugo connection.
+        """
+        await self.server_client.close()
+        self.server_client = self._create_server_client()
+        await self.server_client.connect()
 
     # Plugin coordination
 

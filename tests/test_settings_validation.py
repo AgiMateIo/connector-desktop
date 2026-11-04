@@ -225,6 +225,8 @@ class TestSettingsLinkDevice:
         mock_client = MagicMock()
         mock_client.link_device = AsyncMock(return_value=True)
         mock_client.close = AsyncMock()
+        linked = []
+        settings_window.link_succeeded.connect(lambda: linked.append(True))
 
         with patch("ui.settings.ServerClient", return_value=mock_client):
             await settings_window._link_device_async(
@@ -238,6 +240,12 @@ class TestSettingsLinkDevice:
         mock_client.close.assert_awaited_once()
         assert settings_window.config_manager.get("device_linked") is True
         assert settings_window.link_btn.isEnabled() is True
+
+        # The link used these credentials, so they must survive a restart,
+        # and the application must be told to connect the shared client.
+        assert settings_window.config_manager.get("server_url") == "http://test-server"
+        assert settings_window.config_manager.get("device_key") == "test-key"
+        assert linked == [True]
 
     @pytest.mark.asyncio
     async def test_link_device_missing_skill_body_fails_before_request(
@@ -283,6 +291,8 @@ class TestSettingsLinkDevice:
             "Use the app key (appk...), not the user JWT."
         )
         mock_client.close = AsyncMock()
+        linked = []
+        settings_window.link_succeeded.connect(lambda: linked.append(True))
 
         with patch("ui.settings.ServerClient", return_value=mock_client):
             await settings_window._link_device_async("http://test-server", "bad-key")
@@ -293,3 +303,9 @@ class TestSettingsLinkDevice:
             "Use the app key (appk...), not the user JWT."
         )
         assert settings_window.link_btn.isEnabled() is True
+
+        # A failed link must not persist the credentials or connect anything.
+        assert settings_window.config_manager.get("server_url") != "http://test-server"
+        assert settings_window.config_manager.get("device_key") != "bad-key"
+        assert settings_window.config_manager.get("device_linked") is False
+        assert linked == []

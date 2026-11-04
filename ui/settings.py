@@ -53,6 +53,7 @@ class SettingsWindow(QDialog):
     """Settings window with tabs for app and plugin configuration."""
 
     settings_changed = Signal()
+    link_succeeded = Signal()
 
     def __init__(
         self,
@@ -661,10 +662,20 @@ class SettingsWindow(QDialog):
                 skill=skill_block,
             )
             if linked:
+                # The link used these exact credentials. Persist them with the
+                # linked flag: otherwise a restart knows it is linked but has
+                # no server or key to connect with.
+                self.config_manager.set("server_url", server_url.strip())
+                self.config_manager.set("device_key", device_key.strip())
                 self.config_manager.set("device_linked", True)
                 self.config_manager.save()
                 self._update_link_status()
                 logger.info("Device linked successfully")
+                # The link itself is one HTTP request from a short-lived
+                # client. The application's shared client still has to
+                # subscribe to Centrifugo, or backend tool calls have no
+                # receiver.
+                self.link_succeeded.emit()
             else:
                 reason = getattr(client, "last_link_error", None)
                 if not isinstance(reason, str) or not reason:

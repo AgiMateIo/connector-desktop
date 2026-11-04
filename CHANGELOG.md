@@ -7,6 +7,12 @@
   and sends its agent skill body on every link, so the backend exposes its
   tools through the `app-desktop` skill
 
+### Fixed
+- A successful Link in Settings now saves the credentials it used and connects
+  the shared Centrifugo client. Previously it made one HTTP link with a
+  short-lived client and closed it, so backend tool calls had no receiver
+  until the next Save or restart
+
 ## [0.3.1] - 2026-10-29
 
 ### Fixed
