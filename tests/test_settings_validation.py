@@ -2,7 +2,7 @@
 
 import pytest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 import sys
 
 from core.config_manager import ConfigManager
@@ -211,3 +211,47 @@ class TestSaveSettingsValidation:
         # Empty device key is allowed
         assert settings_window.config_manager.get("server_url") == "http://localhost:8080"
         assert settings_window.config_manager.get("device_key") == ""
+
+
+class TestSettingsLinkDevice:
+    """The Settings link button must use the shared link implementation."""
+
+    @pytest.mark.asyncio
+    async def test_link_device_uses_server_client_with_declaration(self, settings_window):
+        settings_window.plugin_manager.get_capabilities.return_value = {
+            "triggers": {},
+            "tools": {},
+        }
+        mock_client = MagicMock()
+        mock_client.link_device = AsyncMock(return_value=True)
+        mock_client.close = AsyncMock()
+
+        with patch("ui.settings.ServerClient", return_value=mock_client):
+            await settings_window._link_device_async(
+                "http://test-server", "test-key"
+            )
+
+        kwargs = mock_client.link_device.call_args.kwargs
+        assert kwargs["app"]["code"] == "desktop"
+        assert kwargs["skill"]["body"].strip()
+        assert kwargs["capabilities"] == {"triggers": {}, "tools": {}}
+        mock_client.close.assert_awaited_once()
+        assert settings_window.config_manager.get("device_linked") is True
+        assert settings_window.link_btn.isEnabled() is True
+
+    @pytest.mark.asyncio
+    async def test_link_device_missing_skill_body_fails_before_request(
+        self, settings_window, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(
+            "core.app_skill.get_skill_body_path", lambda: tmp_path / "missing.md"
+        )
+
+        with patch("ui.settings.ServerClient") as mock_server_client:
+            await settings_window._link_device_async(
+                "http://test-server", "test-key"
+            )
+
+        mock_server_client.assert_not_called()
+        assert settings_window.link_btn.isEnabled() is True
+        assert "skill" in settings_window.link_status_label.text().lower()

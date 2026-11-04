@@ -6,7 +6,6 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import aiohttp
 from PySide6.QtWidgets import (
     QDialog,
     QVBoxLayout,
@@ -37,11 +36,8 @@ from core.constants import (
     MIN_RECONNECT_INTERVAL_MS,
     MAX_RECONNECT_INTERVAL_MS,
 )
-from core.api_endpoints import (
-    ENDPOINT_DEVICE_LINK,
-    HEADER_DEVICE_AUTH,
-    CONTENT_TYPE_JSON,
-)
+from core.app_skill import SkillLoadError, build_app_block, build_skill_block
+from core.server_client import ServerClient
 from ui import branding
 
 if TYPE_CHECKING:
@@ -572,73 +568,53 @@ class SettingsWindow(QDialog):
         self._create_task(self._link_device_async(server_url, device_key))
 
     async def _link_device_async(self, server_url: str, device_key: str) -> None:
-        """Async operation to link device with server."""
+        """Link the device through the shared ServerClient implementation."""
         try:
-            url = f"{server_url.rstrip('/')}{ENDPOINT_DEVICE_LINK}"
-            system_info = self.device_info.get_system_info()
-            payload = {
-                "deviceId": self.device_info.device_id,
-                "deviceOs": self.device_info.get_platform(),
-                "deviceName": self.device_info.get_hostname(),
-                "deviceFeatures": {
-                    "appVersion": APP_VERSION,
-                    "arch": system_info.get("machine", ""),
-                    "osVersion": system_info.get("release", ""),
-                    "pythonVersion": system_info.get("python_version", ""),
-                },
-            }
+            app_block = build_app_block()
+            skill_block = build_skill_block()
+        except SkillLoadError as e:
+            logger.error(f"Cannot build the app skill declaration: {e}")
+            self._set_link_status("Skill declaration unavailable", "error")
+            self.link_btn.setEnabled(True)
+            return
 
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    url,
-                    json=payload,
-                    headers={
-                        "Content-Type": CONTENT_TYPE_JSON,
-                        HEADER_DEVICE_AUTH: device_key
-                    },
-                    timeout=aiohttp.ClientTimeout(total=10)
-                ) as response:
-                    if response.status == 200:
-                        self.config_manager.set("device_linked", True)
-                        self.config_manager.save()
-                        self._update_link_status()
-                        logger.info("Device linked successfully")
-                    elif response.status == 409:
-                        body = await response.text()
-                        error_message = "This connector key is already linked to another device"
-                        try:
-                            error_data = json.loads(body)
-                            if "error" in error_data and "message" in error_data["error"]:
-                                error_message = error_data["error"]["message"]
-                        except json.JSONDecodeError:
-                            pass
-                        logger.error(f"Link conflict (409): {body}")
-                        self._set_link_status(error_message, "error")
-                    else:
-                        body = await response.text()
-                        error_message = "Link failed"
-                        try:
-                            error_data = json.loads(body)
-                            if "error" in error_data and "message" in error_data["error"]:
-                                error_message = error_data["error"]["message"]
-                        except json.JSONDecodeError:
-                            pass
-                        logger.error(f"Link failed: {response.status} - {body}")
-                        self._set_link_status(error_message, "error")
+        capabilities = (
+            self.plugin_manager.get_capabilities() if self.plugin_manager else None
+        )
+        system_info = self.device_info.get_system_info()
+        device_features = {
+            "appVersion": APP_VERSION,
+            "arch": system_info.get("machine", ""),
+            "osVersion": system_info.get("release", ""),
+            "pythonVersion": system_info.get("python_version", ""),
+        }
 
-        except asyncio.TimeoutError:
-            logger.error("Link request timed out")
-            self._set_link_status("Timeout", "error")
-
-        except aiohttp.ClientError as e:
-            logger.error(f"Link request failed: {e}")
-            self._set_link_status("Connection error", "error")
-
+        client = ServerClient(
+            server_url=server_url,
+            device_key=device_key,
+            device_id=self.device_info.device_id,
+        )
+        try:
+            linked = await client.link_device(
+                device_os=self.device_info.get_platform(),
+                device_name=self.device_info.get_hostname(),
+                capabilities=capabilities,
+                device_features=device_features,
+                app=app_block,
+                skill=skill_block,
+            )
+            if linked:
+                self.config_manager.set("device_linked", True)
+                self.config_manager.save()
+                self._update_link_status()
+                logger.info("Device linked successfully")
+            else:
+                self._set_link_status("Link failed — see logs", "error")
         except Exception as e:
             logger.error(f"Unexpected error during link: {e}")
             self._set_link_status("Error", "error")
-
         finally:
+            await client.close()
             self.link_btn.setEnabled(True)
 
 
