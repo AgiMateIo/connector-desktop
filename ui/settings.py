@@ -117,7 +117,7 @@ class SettingsWindow(QDialog):
         )
         names.addWidget(title)
 
-        subtitle = QLabel("Connector — this machine, as a service")
+        subtitle = QLabel("Connector: this machine, as a service")
         branding.caption(subtitle)
         names.addWidget(subtitle)
 
@@ -207,6 +207,7 @@ class SettingsWindow(QDialog):
         link_layout.addWidget(self.link_btn)
 
         self.link_status_label = QLabel()
+        self.link_status_label.setWordWrap(True)
         self._set_link_status("Not linked", "muted")
         link_layout.addWidget(self.link_status_label)
 
@@ -574,7 +575,10 @@ class SettingsWindow(QDialog):
             skill_block = build_skill_block()
         except SkillLoadError as e:
             logger.error(f"Cannot build the app skill declaration: {e}")
-            self._set_link_status("Skill declaration unavailable", "error")
+            self._set_link_status(
+                "Skill declaration unavailable. Reinstall the app or check its files.",
+                "error",
+            )
             self.link_btn.setEnabled(True)
             return
 
@@ -609,10 +613,15 @@ class SettingsWindow(QDialog):
                 self._update_link_status()
                 logger.info("Device linked successfully")
             else:
-                self._set_link_status("Link failed — see logs", "error")
+                reason = getattr(client, "last_link_error", None)
+                if not isinstance(reason, str) or not reason:
+                    reason = "Could not link the device. Check the logs for details."
+                self._set_link_status(reason, "error")
         except Exception as e:
             logger.error(f"Unexpected error during link: {e}")
-            self._set_link_status("Error", "error")
+            self._set_link_status(
+                "Could not link the device. Check the logs for details.", "error"
+            )
         finally:
             await client.close()
             self.link_btn.setEnabled(True)

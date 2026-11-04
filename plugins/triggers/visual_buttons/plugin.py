@@ -202,7 +202,7 @@ class VisualButtonsWindow(QDialog):
 
         if not buttons:
             # Empty is "not yet", not "none" — and it names the next step.
-            empty = QLabel("No buttons yet — add them in the Config tab.")
+            empty = QLabel("No buttons yet. Add them in the Config tab.")
             branding.caption(empty)
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
             grid.addWidget(empty, 0, 0, 1, columns)

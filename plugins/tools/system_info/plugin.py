@@ -84,7 +84,7 @@ class SystemInfoTool(ToolPlugin):
             logger.info("SystemInfoTool initialized with psutil")
         except ImportError:
             logger.error(
-                "SystemInfoTool: psutil not installed — install via: pip install psutil"
+                "SystemInfoTool: psutil not installed. Install via: pip install psutil"
             )
 
         try:

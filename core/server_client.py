@@ -146,6 +146,7 @@ class ServerClient:
         self._max_reconnect_attempts = max_reconnect_attempts
         self._http_timeout = http_timeout
         self._event_bus = event_bus
+        self._last_link_error: str | None = None
 
         self._http_session: aiohttp.ClientSession | None = None
         self._ws_client: Client | None = None
@@ -172,6 +173,11 @@ class ServerClient:
     def server_url(self) -> str:
         """Get the server URL."""
         return self._server_url
+
+    @property
+    def last_link_error(self) -> str | None:
+        """Human-readable reason for the last failed link, if any."""
+        return self._last_link_error
 
     def on_tool_call(self, handler: Callable[[ToolTask], None]) -> None:
         """Register a handler for incoming tool calls.
@@ -527,7 +533,7 @@ class ServerClient:
                     error_msg = self._parse_error_message(body)
                     logger.error(
                         f"Centrifugo token request forbidden (403): {error_msg}. "
-                        "Device may not be linked — re-linking may be required."
+                        "Device may not be linked. Re-linking may be required."
                     )
                     self._request_relink()
                     return False
@@ -600,11 +606,14 @@ class ServerClient:
         Returns:
             True if device was linked successfully, False otherwise.
         """
+        self._last_link_error = None
         if not self._server_url or not self._device_key:
+            self._last_link_error = "Server URL or device key is not configured."
             logger.warning("Server URL or device key not configured, skipping link")
             return False
 
         if skill is not None and app is None:
+            self._last_link_error = "Skill declaration requires an app block."
             logger.error("Refusing to link with a skill block but no app block")
             return False
 
@@ -633,6 +642,9 @@ class ServerClient:
                 elif response.status == 409:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    self._last_link_error = (
+                        "This device key is already linked to another device."
+                    )
                     logger.error(
                         f"Device link conflict (409): {error_msg}. "
                         "This connector key is probably already linked to another device."
@@ -641,6 +653,10 @@ class ServerClient:
                 elif response.status == 400:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    self._last_link_error = (
+                        "The server rejected the link request. "
+                        "Check the app and skill declaration."
+                    )
                     logger.error(
                         f"Device link rejected (400): {error_msg}. "
                         "The link request was rejected (invalid declaration or catalog); "
@@ -650,6 +666,10 @@ class ServerClient:
                 elif response.status == 401:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    self._last_link_error = (
+                        "Authorization failed. Check the device key. "
+                        "It must be the app key, not the user JWT."
+                    )
                     logger.error(
                         f"Device link unauthorized (401): {error_msg}. "
                         "The connector key is unknown, revoked, or the app is disabled."
@@ -658,14 +678,32 @@ class ServerClient:
                 elif response.status == 403:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    self._last_link_error = (
+                        "The server refused the link request. Check the connector key."
+                    )
                     logger.error(f"Device link forbidden (403): {error_msg}")
                     return False
                 else:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    self._last_link_error = (
+                        f"The server returned an error ({response.status})."
+                    )
                     logger.error(f"Failed to link device: {response.status} - {error_msg}")
                     return False
+        except asyncio.TimeoutError:
+            self._last_link_error = "The server did not respond in time."
+            logger.error("Link request timed out")
+            return False
+        except aiohttp.ClientError as e:
+            self._last_link_error = (
+                "Could not connect to the server. "
+                "Check the server URL and that the backend is running."
+            )
+            logger.error(f"HTTP error linking device: {e}")
+            return False
         except Exception as e:
+            self._last_link_error = f"Could not link the device: {e}"
             logger.error(f"Error linking device: {e}")
             return False
 

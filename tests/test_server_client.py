@@ -1459,6 +1459,9 @@ class TestLinkDevice:
                 result = await client.link_device("macos", "my-mac")
 
                 assert result is False
+                assert client.last_link_error == (
+                    "Could not connect to the server. Check the server URL and that the backend is running."
+                )
         finally:
             await client.close()
 
@@ -1649,6 +1652,7 @@ class TestLinkDeviceDeclaration:
                 assert sent["skill"] == skill
                 assert sent["triggers"] == {}
                 assert sent["tools"] == {}
+                assert client.last_link_error is None
         finally:
             await client.close()
 
@@ -1714,6 +1718,9 @@ class TestLinkDeviceDeclaration:
                     skill={"title": "x", "description": "d", "body": "b"},
                 )
                 assert result is False
+                assert client.last_link_error == (
+                    "The server rejected the link request. Check the app and skill declaration."
+                )
                 assert "Device link rejected (400)" in caplog.text
                 assert "invalid declaration or catalog" in caplog.text
                 assert "Failed to link device:" not in caplog.text
@@ -1736,6 +1743,10 @@ class TestLinkDeviceDeclaration:
                 )
                 result = await client.link_device("macos", "my-mac")
                 assert result is False
+                assert client.last_link_error == (
+                    "Authorization failed. Check the device key. "
+                    "It must be the app key, not the user JWT."
+                )
                 assert "Device link unauthorized (401)" in caplog.text
                 assert "revoked" in caplog.text
                 assert "Failed to link device:" not in caplog.text
@@ -1758,6 +1769,9 @@ class TestLinkDeviceDeclaration:
                 )
                 result = await client.link_device("macos", "my-mac")
                 assert result is False
+                assert client.last_link_error == (
+                    "This device key is already linked to another device."
+                )
                 assert "Device link conflict (409)" in caplog.text
                 assert "already linked to another device" in caplog.text
                 assert "Failed to link device:" not in caplog.text
