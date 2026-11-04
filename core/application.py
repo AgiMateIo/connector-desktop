@@ -12,6 +12,7 @@ from .protocols import IConfigManager, IDeviceInfo, IPluginManager, IServerClien
 from .event_bus import EventBus, Topics
 from .plugin_base import PluginEvent
 from .models import TriggerPayload, ToolTask, ToolResult
+from .app_skill import SkillLoadError, build_app_block, build_skill_block
 from .constants import APP_VERSION, DEFAULT_RECONNECT_INTERVAL_MS, TOOL_CALL_HISTORY_SIZE
 from ui.settings import SettingsWindow
 from ui.tray import ConnectionStatus
@@ -364,6 +365,13 @@ class Application:
         Returns:
             True if linking succeeded, False otherwise.
         """
+        try:
+            app_block = build_app_block()
+            skill_block = build_skill_block()
+        except SkillLoadError as exc:
+            logger.error(f"Cannot build the app skill declaration: {exc}")
+            return False
+
         capabilities = self.plugin_manager.get_capabilities() if self.plugin_manager else None
         system_info = self.device_info.get_system_info()
         device_features = {
@@ -377,6 +385,8 @@ class Application:
             device_name=self.device_info.get_hostname(),
             capabilities=capabilities,
             device_features=device_features,
+            app=app_block,
+            skill=skill_block,
         )
 
     def _handle_capabilities_changed(self, plugin_id: str) -> None:

@@ -9,7 +9,7 @@ from core.event_bus import EventBus, Topics
 from core.plugin_base import PluginEvent
 import json
 
-from core.constants import TOOL_CALL_HISTORY_SIZE
+from core.constants import APP_VERSION, TOOL_CALL_HISTORY_SIZE
 from core.models import ToolTask, ToolResult, FileAttachment
 from ui.tray import ConnectionStatus
 
@@ -608,6 +608,9 @@ class TestApplicationServerReconnect:
             # Should link device then connect if auto_connect
             mock_new_client.link_device.assert_called_once()
             mock_new_client.connect.assert_called_once()
+            kwargs = mock_new_client.link_device.call_args.kwargs
+            assert kwargs["app"]["code"] == "desktop"
+            assert kwargs["skill"]["body"].strip()
 
 
 class TestRelinkOnForbidden:
@@ -626,6 +629,9 @@ class TestRelinkOnForbidden:
 
         mock_dependencies["server_client"].link_device.assert_awaited_once()
         mock_dependencies["server_client"].connect.assert_awaited_once()
+        kwargs = mock_dependencies["server_client"].link_device.call_args.kwargs
+        assert kwargs["app"]["code"] == "desktop"
+        assert kwargs["skill"]["body"].strip()
 
     @pytest.mark.asyncio
     async def test_relink_required_link_failure_does_not_connect(self, mock_dependencies):
@@ -942,3 +948,42 @@ class TestConnectWithLinking:
 
         # First status should be CONNECTING
         assert status_calls[0] == ConnectionStatus.CONNECTING
+
+    @pytest.mark.asyncio
+    async def test_connect_with_linking_sends_app_and_skill(self, mock_dependencies):
+        mock_dependencies["config_manager"].get.side_effect = lambda key, default=None: {
+            "device_key": "test-api-key",
+        }.get(key, default)
+        application = Application(**mock_dependencies)
+
+        await application._connect_with_linking()
+
+        kwargs = mock_dependencies["server_client"].link_device.call_args.kwargs
+        assert kwargs["app"] == {
+            "code": "desktop",
+            "title": "AgiMate Desktop",
+            "version": APP_VERSION,
+        }
+        assert kwargs["skill"]["description"].strip()
+        assert kwargs["skill"]["body"].strip()
+        assert kwargs["skill"]["language"] == "EN"
+
+    @pytest.mark.asyncio
+    async def test_connect_with_linking_missing_skill_body_fails(
+        self, mock_dependencies, monkeypatch, tmp_path
+    ):
+        mock_dependencies["config_manager"].get.side_effect = lambda key, default=None: {
+            "device_key": "test-api-key",
+        }.get(key, default)
+        monkeypatch.setattr(
+            "core.app_skill.get_skill_body_path", lambda: tmp_path / "missing.md"
+        )
+        application = Application(**mock_dependencies)
+
+        await application._connect_with_linking()
+
+        mock_dependencies["server_client"].link_device.assert_not_called()
+        mock_dependencies["server_client"].connect.assert_not_called()
+        mock_dependencies["tray_manager"].set_connection_status.assert_called_with(
+            ConnectionStatus.ERROR
+        )
