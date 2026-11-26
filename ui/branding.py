@@ -563,8 +563,9 @@ def stylesheet(theme: Theme) -> str:
         font-weight: {Type.WEIGHT_SEMIBOLD};
     }}
     QGroupBox[plain="true"] {{
-        /* No caption above the frame: the control on its top edge is the
-           caption, so the frame starts at the widget's top. */
+        /* A card whose first row is its own header (a title and a switch):
+           there is no caption above the frame, so the frame starts at the
+           widget's top. */
         margin-top: 0;
     }}
     QGroupBox::title {{

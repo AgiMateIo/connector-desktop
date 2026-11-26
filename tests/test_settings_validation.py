@@ -291,25 +291,19 @@ class TestSettingsLayout:
         assert isinstance(settings_window.backend_enabled_check, ToggleSwitch)
         assert isinstance(settings_window.mcp_enabled_check, ToggleSwitch)
 
-    def test_backend_switch_captions_the_server_card(self, settings_window):
-        """The switch stands where the card caption used to be."""
-        from PySide6.QtWidgets import QGroupBox
+    def test_backend_switch_is_the_server_card_header(self, settings_window):
+        """The switch is the card's first row; no caption repeats it above."""
+        from PySide6.QtWidgets import QFormLayout, QGroupBox
 
         server_group = settings_window.general_tab.findChild(
             QGroupBox, "connectionGroup"
         )
         assert server_group is not None
         assert server_group.title() == ""
-        assert (
-            server_group.isAncestorOf(settings_window.backend_enabled_check)
-            is False
-        )
-        assert (
-            settings_window.general_tab.isAncestorOf(
-                settings_window.backend_enabled_check
-            )
-            is True
-        )
+        first_field = server_group.layout().itemAt(
+            0, QFormLayout.ItemRole.FieldRole
+        ).widget()
+        assert first_field is settings_window.backend_enabled_check
 
     def test_backend_switch_disables_dependent_controls(self, settings_window):
         dependent = (
