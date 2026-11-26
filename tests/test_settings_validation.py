@@ -322,7 +322,7 @@ class TestSettingsLayout:
             settings_window._server_layout.labelForField(
                 settings_window.reconnect_spin
             ),
-            settings_window._device_label,
+            settings_window.link_status_label,
         )
 
         settings_window.backend_enabled_check.setChecked(False)

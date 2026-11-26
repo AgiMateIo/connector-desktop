@@ -242,22 +242,28 @@ class SettingsWindow(QDialog):
         self.reconnect_spin.setSuffix(" ms")
         server_layout.addRow("Reconnect interval:", self.reconnect_spin)
 
-        # Link device row
+        # Link device row: the status names the state on the left, the button
+        # is the action on the right. The old "Device:" caption said nothing
+        # the button does not already say.
         link_layout = QHBoxLayout()
+        link_layout.setSpacing(12)
+
+        self.link_status_label = QLabel()
+        self.link_status_label.setWordWrap(True)
+        # The status takes the row's free width and the button keeps its own:
+        # a long error wraps instead of being clipped next to the button.
+        self.link_status_label.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self._set_link_status("Not linked", "muted")
+        link_layout.addWidget(self.link_status_label)
 
         self.link_btn = QPushButton("Link Device")
         self.link_btn.setFixedWidth(120)
         self.link_btn.clicked.connect(self._on_link_device)
         link_layout.addWidget(self.link_btn)
 
-        self.link_status_label = QLabel()
-        self.link_status_label.setWordWrap(True)
-        self._set_link_status("Not linked", "muted")
-        link_layout.addWidget(self.link_status_label)
-
-        link_layout.addStretch()
-        self._device_label = QLabel("Device:")
-        server_layout.addRow(self._device_label, link_layout)
+        server_layout.addRow(link_layout)
 
         layout.addWidget(server_group)
 
@@ -615,9 +621,29 @@ class SettingsWindow(QDialog):
         """
         weight = branding.Type.WEIGHT_MEDIUM if status != "muted" else branding.Type.WEIGHT_REGULAR
         self.link_status_label.setText(text)
+        self.link_status_label.setToolTip(text)
         self.link_status_label.setStyleSheet(
             f"color: {branding.status_color(self._theme, status)}; font-weight: {weight};"
         )
+        self._fit_link_status()
+
+    def _fit_link_status(self) -> None:
+        """Give the wrapped status the height its width needs.
+
+        A QLabel inside a horizontal layout is never asked for its
+        height-for-width, so a status that wraps to two lines is otherwise
+        clipped to one.
+        """
+        label = self.link_status_label
+        width = label.width()
+        if width <= 0:
+            return
+        label.setMinimumHeight(label.heightForWidth(width))
+
+    def resizeEvent(self, event) -> None:
+        """Re-fit the status after the row has a new width."""
+        super().resizeEvent(event)
+        self._fit_link_status()
 
     def _is_linked(self) -> bool:
         """Whether the credentials shown in the fields are the linked ones.
@@ -671,7 +697,7 @@ class SettingsWindow(QDialog):
         ):
             self._set_form_field_enabled(self._server_layout, widget, enabled)
         self.link_btn.setEnabled(enabled)
-        self._device_label.setEnabled(enabled)
+        self.link_status_label.setEnabled(enabled)
 
     def _on_mcp_enabled_toggled(self, enabled: bool) -> None:
         """The port and endpoint only matter while the MCP server is enabled."""
