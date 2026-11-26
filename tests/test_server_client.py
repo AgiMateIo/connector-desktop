@@ -1615,22 +1615,28 @@ from core.event_bus import EventBus, Topics
 
 
 class TestLinkDeviceDeclaration:
-    """The app and skill declaration blocks."""
+    """The app and skills declaration blocks."""
 
     @pytest.mark.asyncio
-    async def test_link_device_sends_app_and_skill_blocks(self):
+    async def test_link_device_sends_app_and_skills_blocks(self):
         client = ServerClient(
             server_url="http://test-server",
             device_key="test-key",
             device_id="device-123",
         )
         app = {"code": "desktop", "title": "AgiMate Desktop", "version": "1.4.2"}
-        skill = {
-            "title": "AgiMate Desktop",
-            "description": "Screenshots and local actions",
-            "body": "# Skill\n",
-            "starters": ["Take a screenshot"],
-            "language": "EN",
+        skills = {
+            "default": {
+                "title": "AgiMate Desktop",
+                "description": "Screenshots and local actions",
+                "body": "# Skill\n",
+                "starters": ["Take a screenshot"],
+                "language": "EN",
+            },
+            "screenshots": {
+                "description": "Capture the screen",
+                "body": "# Screenshots\n",
+            },
         }
         try:
             with aioresponses() as m:
@@ -1644,12 +1650,13 @@ class TestLinkDeviceDeclaration:
                     "my-mac",
                     capabilities={"triggers": {}, "tools": {}},
                     app=app,
-                    skill=skill,
+                    skills=skills,
                 )
                 assert result is True
                 sent = list(m.requests.values())[0][0].kwargs["json"]
                 assert sent["app"] == app
-                assert sent["skill"] == skill
+                assert sent["skills"] == skills
+                assert "skill" not in sent
                 assert sent["triggers"] == {}
                 assert sent["tools"] == {}
                 assert client.last_link_error is None
@@ -1674,12 +1681,12 @@ class TestLinkDeviceDeclaration:
                 assert result is True
                 sent = list(m.requests.values())[0][0].kwargs["json"]
                 assert "app" not in sent
-                assert "skill" not in sent
+                assert "skills" not in sent
         finally:
             await client.close()
 
     @pytest.mark.asyncio
-    async def test_link_device_refuses_skill_without_app(self):
+    async def test_link_device_refuses_skills_without_app(self):
         client = ServerClient(
             server_url="http://test-server",
             device_key="test-key",
@@ -1690,9 +1697,31 @@ class TestLinkDeviceDeclaration:
                 result = await client.link_device(
                     "macos",
                     "my-mac",
-                    skill={"title": "x", "description": "d", "body": "b"},
+                    skills={"default": {"description": "d", "body": "b"}},
                 )
                 assert result is False
+                assert not m.requests
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_refuses_empty_skills_map(self):
+        """`{}` clears the server-side catalog, which is never a link here."""
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                result = await client.link_device(
+                    "macos",
+                    "my-mac",
+                    app={"code": "desktop", "title": "x", "version": "1"},
+                    skills={},
+                )
+                assert result is False
+                assert client.last_link_error == "Refusing to link with an empty skills map."
                 assert not m.requests
         finally:
             await client.close()
@@ -1715,15 +1744,43 @@ class TestLinkDeviceDeclaration:
                     "macos",
                     "my-mac",
                     app={"code": "bad", "title": "x", "version": "1"},
-                    skill={"title": "x", "description": "d", "body": "b"},
+                    skills={"default": {"description": "d", "body": "b"}},
                 )
                 assert result is False
                 assert client.last_link_error == (
-                    "The server rejected the link request. Check the app and skill declaration."
+                    "The server rejected the link request: app.code is invalid"
                 )
                 assert "Device link rejected (400)" in caplog.text
                 assert "invalid declaration or catalog" in caplog.text
                 assert "Failed to link device:" not in caplog.text
+        finally:
+            await client.close()
+
+    @pytest.mark.asyncio
+    async def test_link_device_400_without_detail_uses_generic_message(self):
+        client = ServerClient(
+            server_url="http://test-server",
+            device_key="test-key",
+            device_id="device-123",
+        )
+        try:
+            with aioresponses() as m:
+                m.post(
+                    "http://test-server/control/app/registration/link",
+                    status=400,
+                    body="",
+                )
+                result = await client.link_device(
+                    "macos",
+                    "my-mac",
+                    app={"code": "desktop", "title": "x", "version": "1"},
+                    skills={"default": {"description": "d", "body": "b"}},
+                )
+                assert result is False
+                assert client.last_link_error == (
+                    "The server rejected the link request. "
+                    "Check the app and skills declaration."
+                )
         finally:
             await client.close()
 

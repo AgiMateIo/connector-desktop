@@ -630,7 +630,7 @@ class TestApplicationServerReconnect:
             mock_new_client.connect.assert_called_once()
             kwargs = mock_new_client.link_device.call_args.kwargs
             assert kwargs["app"]["code"] == "desktop"
-            assert kwargs["skill"]["body"].strip()
+            assert kwargs["skills"]["default"]["body"].strip()
 
     def test_on_link_succeeded_schedules_reconnect(self, mock_dependencies):
         """A successful Settings link must start the shared-client reconnect."""
@@ -697,7 +697,7 @@ class TestRelinkOnForbidden:
         mock_dependencies["server_client"].connect.assert_awaited_once()
         kwargs = mock_dependencies["server_client"].link_device.call_args.kwargs
         assert kwargs["app"]["code"] == "desktop"
-        assert kwargs["skill"]["body"].strip()
+        assert kwargs["skills"]["default"]["body"].strip()
 
     @pytest.mark.asyncio
     async def test_relink_required_link_failure_does_not_connect(self, mock_dependencies):
@@ -1030,9 +1030,10 @@ class TestConnectWithLinking:
             "title": "AgiMate Desktop",
             "version": APP_VERSION,
         }
-        assert kwargs["skill"]["description"].strip()
-        assert kwargs["skill"]["body"].strip()
-        assert kwargs["skill"]["language"] == "EN"
+        assert kwargs["skills"]["default"]["description"].strip()
+        assert kwargs["skills"]["default"]["body"].strip()
+        assert kwargs["skills"]["default"]["language"] == "EN"
+        assert {"screenshots", "system-info"} <= set(kwargs["skills"])
 
     @pytest.mark.asyncio
     async def test_connect_with_linking_missing_skill_body_fails(
@@ -1042,7 +1043,7 @@ class TestConnectWithLinking:
             "device_key": "test-api-key",
         }.get(key, default)
         monkeypatch.setattr(
-            "core.app_skill.get_skill_body_path", lambda: tmp_path / "missing.md"
+            "core.app_skill.get_skill_body_path", lambda filename="": tmp_path / "missing.md"
         )
         application = Application(**mock_dependencies)
 

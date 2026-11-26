@@ -12,7 +12,7 @@ from .protocols import IConfigManager, IDeviceInfo, IPluginManager, IServerClien
 from .event_bus import EventBus, Topics
 from .plugin_base import PluginEvent
 from .models import TriggerPayload, ToolTask, ToolResult
-from .app_skill import SkillLoadError, build_app_block, build_skill_block
+from .app_skill import SkillLoadError, build_app_block, build_skills_block
 from .constants import APP_VERSION, DEFAULT_RECONNECT_INTERVAL_MS, TOOL_CALL_HISTORY_SIZE
 from ui.settings import SettingsWindow
 from ui.tray import ConnectionStatus
@@ -380,7 +380,7 @@ class Application:
         """
         try:
             app_block = build_app_block()
-            skill_block = build_skill_block()
+            skills_block = build_skills_block()
         except SkillLoadError as exc:
             logger.error(f"Cannot build the app skill declaration: {exc}")
             return False
@@ -399,7 +399,7 @@ class Application:
             capabilities=capabilities,
             device_features=device_features,
             app=app_block,
-            skill=skill_block,
+            skills=skills_block,
         )
 
     def _handle_capabilities_changed(self, plugin_id: str) -> None:

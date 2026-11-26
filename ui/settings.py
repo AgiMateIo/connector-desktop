@@ -38,7 +38,7 @@ from core.constants import (
     MIN_RECONNECT_INTERVAL_MS,
     MAX_RECONNECT_INTERVAL_MS,
 )
-from core.app_skill import SkillLoadError, build_app_block, build_skill_block
+from core.app_skill import SkillLoadError, build_app_block, build_skills_block
 from core.server_client import ServerClient
 from ui import branding
 from ui.toggle_switch import ToggleSwitch
@@ -723,7 +723,7 @@ class SettingsWindow(QDialog):
         """Link the device through the shared ServerClient implementation."""
         try:
             app_block = build_app_block()
-            skill_block = build_skill_block()
+            skills_block = build_skills_block()
         except SkillLoadError as e:
             logger.error(f"Cannot build the app skill declaration: {e}")
             self._set_link_status(
@@ -756,7 +756,7 @@ class SettingsWindow(QDialog):
                 capabilities=capabilities,
                 device_features=device_features,
                 app=app_block,
-                skill=skill_block,
+                skills=skills_block,
             )
             if linked:
                 # The link used these exact credentials. Persist them with the

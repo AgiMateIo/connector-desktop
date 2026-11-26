@@ -51,6 +51,10 @@ TRIGGER_RETRY_CONFIG = RetryConfig(
     max_attempts=8, initial_delay=2.0, max_delay=30.0
 )
 
+# A rejected link surfaces the server's reason in the UI status, not only in
+# the log; the field is a status line, so keep it short.
+MAX_LINK_ERROR_DETAIL_LENGTH = 300
+
 
 class ClientHandler(ClientEventHandler):
     """Handler for Centrifugo client events."""
@@ -591,7 +595,7 @@ class ServerClient:
         capabilities: dict | None = None,
         device_features: dict | None = None,
         app: dict | None = None,
-        skill: dict | None = None,
+        skills: dict[str, dict] | None = None,
     ) -> bool:
         """Link device with the server.
 
@@ -601,7 +605,7 @@ class ServerClient:
             capabilities: Optional dict with 'triggers' and 'tools' capabilities
             device_features: Optional dict with device characteristics (version, arch, etc.)
             app: Optional app identity block (code, title, version)
-            skill: Optional skill declaration block; requires app
+            skills: Optional skills map keyed by declaration key; requires app
 
         Returns:
             True if device was linked successfully, False otherwise.
@@ -612,9 +616,16 @@ class ServerClient:
             logger.warning("Server URL or device key not configured, skipping link")
             return False
 
-        if skill is not None and app is None:
-            self._last_link_error = "Skill declaration requires an app block."
-            logger.error("Refusing to link with a skill block but no app block")
+        if skills is not None and app is None:
+            self._last_link_error = "Skill declarations require an app block."
+            logger.error("Refusing to link with a skills map but no app block")
+            return False
+
+        if skills is not None and not skills:
+            # An empty map is a full replacement too: it clears the catalog.
+            # Callers here never mean that, so it is a bug, not a request.
+            self._last_link_error = "Refusing to link with an empty skills map."
+            logger.error("Refusing to link with an empty skills map")
             return False
 
         url = f"{self._server_url}{ENDPOINT_DEVICE_LINK}"
@@ -629,8 +640,8 @@ class ServerClient:
             payload.update(capabilities)
         if app is not None:
             payload["app"] = app
-        if skill is not None:
-            payload["skill"] = skill
+        if skills is not None:
+            payload["skills"] = skills
 
         try:
             session = await self._ensure_http_session()
@@ -653,9 +664,14 @@ class ServerClient:
                 elif response.status == 400:
                     body = await response.text()
                     error_msg = self._parse_error_message(body)
+                    detail = error_msg.strip()
+                    if len(detail) > MAX_LINK_ERROR_DETAIL_LENGTH:
+                        detail = detail[:MAX_LINK_ERROR_DETAIL_LENGTH] + "…"
                     self._last_link_error = (
-                        "The server rejected the link request. "
-                        "Check the app and skill declaration."
+                        f"The server rejected the link request: {detail}"
+                        if detail
+                        else "The server rejected the link request. "
+                        "Check the app and skills declaration."
                     )
                     logger.error(
                         f"Device link rejected (400): {error_msg}. "

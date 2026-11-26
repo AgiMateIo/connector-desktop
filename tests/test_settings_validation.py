@@ -465,7 +465,8 @@ class TestSettingsLinkDevice:
 
         kwargs = mock_client.link_device.call_args.kwargs
         assert kwargs["app"]["code"] == "desktop"
-        assert kwargs["skill"]["body"].strip()
+        assert kwargs["skills"]["default"]["body"].strip()
+        assert set(kwargs["skills"]) == {"default", "screenshots", "system-info"}
         assert kwargs["capabilities"] == {"triggers": {}, "tools": {}}
         mock_client.close.assert_awaited_once()
         assert settings_window.config_manager.get("device_linked") is True
@@ -499,7 +500,7 @@ class TestSettingsLinkDevice:
         self, settings_window, monkeypatch, tmp_path
     ):
         monkeypatch.setattr(
-            "core.app_skill.get_skill_body_path", lambda: tmp_path / "missing.md"
+            "core.app_skill.get_skill_body_path", lambda filename="": tmp_path / "missing.md"
         )
 
         with patch("ui.settings.ServerClient") as mock_server_client:
