@@ -432,13 +432,16 @@ class SettingsWindow(QDialog):
         if asyncio.iscoroutine(result):
             self._create_task(result)
 
-    def _section_label(self, text: str) -> QLabel:
-        """A section heading in the accent, set small and wide like the brand's."""
-        label = QLabel(text.upper())
-        label.setStyleSheet(
-            f"color: {self._theme.accent}; font-size: {branding.Type.SMALL_PX}px;"
-            f"font-weight: {branding.Type.WEIGHT_MEDIUM}; letter-spacing: 1.4px;"
-        )
+    @staticmethod
+    def _section_label(text: str) -> QLabel:
+        """A section heading above a group of cards.
+
+        It speaks with the same voice as a card's title — muted, small, one
+        weight up — so headings read the same on every tab; spacing, not
+        colour, tells the levels apart.
+        """
+        label = QLabel(text)
+        branding.section(label)
         return label
 
     def _create_info_tab(self) -> QWidget:

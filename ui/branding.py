@@ -546,6 +546,13 @@ def stylesheet(theme: Theme) -> str:
         color: {theme.muted};
         font-size: {Type.SMALL_PX}px;
     }}
+    QLabel[role="section"] {{
+        /* The same voice as a card's title — muted, semibold, sentence case —
+           one size down: size, not colour, sets the level. */
+        color: {theme.muted};
+        font-size: {Type.SMALL_PX}px;
+        font-weight: {Type.WEIGHT_SEMIBOLD};
+    }}
     QLabel[role="warm"] {{
         color: {theme.warm};
     }}
@@ -793,6 +800,11 @@ def accent(button) -> None:
 def caption(label) -> None:
     """Mark a label as metadata: muted, one step down in size."""
     label.setProperty("role", "caption")
+
+
+def section(label) -> None:
+    """Mark a label as a section heading — the voice of a card's title."""
+    label.setProperty("role", "section")
 
 
 def mono(edit) -> None:
