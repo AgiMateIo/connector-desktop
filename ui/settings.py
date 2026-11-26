@@ -193,8 +193,9 @@ class SettingsWindow(QDialog):
         layout.setContentsMargins(0, 12, 0, 12)
         layout.setSpacing(12)
 
-        # Server settings group
-        server_group = QGroupBox("Server Connection")
+        # Server settings group. The title names the product, not the
+        # transport: "backend" and "Centrifugo" are implementation words.
+        server_group = QGroupBox("AgiMate connection")
         server_layout = QFormLayout(server_group)
         self._server_layout = server_layout
         server_layout.setContentsMargins(0, 0, 0, 0)
@@ -202,22 +203,26 @@ class SettingsWindow(QDialog):
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         self.backend_enabled_check = ToggleSwitch(
-            "Enable backend connection (Centrifugo)", self._theme
+            "Connect to AgiMate", self._theme
         )
         self.backend_enabled_check.toggled.connect(
             self._on_backend_enabled_toggled
         )
         server_layout.addRow(self.backend_enabled_check)
 
+        # The URL and the key are machine values, so they are set in the mono
+        # face — the same rule as the device id and endpoints elsewhere.
         self.server_url_edit = QLineEdit()
         self.server_url_edit.setPlaceholderText(DEFAULT_SERVER_URL)
         self.server_url_edit.setMinimumWidth(350)
+        branding.mono(self.server_url_edit)
         server_layout.addRow("Server URL:", self.server_url_edit)
 
         self.device_key_edit = QLineEdit()
         self.device_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.device_key_edit.setPlaceholderText("Enter the app key (appk...)")
         self.device_key_edit.setMinimumWidth(350)
+        branding.mono(self.device_key_edit)
         self._app_key_visibility_action = self.device_key_edit.addAction(
             self._app_key_visibility_icon(False),
             QLineEdit.ActionPosition.TrailingPosition,
@@ -233,18 +238,10 @@ class SettingsWindow(QDialog):
         self.server_url_edit.textChanged.connect(self._on_connection_field_changed)
         self.device_key_edit.textChanged.connect(self._on_connection_field_changed)
 
-        self.auto_connect_check = QCheckBox("Auto-connect on startup")
-        server_layout.addRow("", self.auto_connect_check)
+        # The link state is the outcome of the two fields above, so a hairline
+        # separates it from them instead of leaving it as one more form row.
+        server_layout.addRow(self._separator())
 
-        self.reconnect_spin = QSpinBox()
-        self.reconnect_spin.setRange(MIN_RECONNECT_INTERVAL_MS, MAX_RECONNECT_INTERVAL_MS)
-        self.reconnect_spin.setSingleStep(1000)
-        self.reconnect_spin.setSuffix(" ms")
-        server_layout.addRow("Reconnect interval:", self.reconnect_spin)
-
-        # Link device row: the status names the state on the left, the button
-        # is the action on the right. The old "Device:" caption said nothing
-        # the button does not already say.
         link_layout = QHBoxLayout()
         link_layout.setSpacing(12)
 
@@ -255,7 +252,7 @@ class SettingsWindow(QDialog):
         self.link_status_label.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
-        self._set_link_status("Not linked", "muted")
+        self._set_link_status("Not linked yet", "muted")
         link_layout.addWidget(self.link_status_label)
 
         self.link_btn = QPushButton("Link Device")
@@ -264,6 +261,31 @@ class SettingsWindow(QDialog):
         link_layout.addWidget(self.link_btn)
 
         server_layout.addRow(link_layout)
+
+        # Behaviour, not credentials: kept below their own hairline.
+        server_layout.addRow(self._separator())
+
+        self.auto_connect_check = QCheckBox("Connect automatically on startup")
+        server_layout.addRow(self.auto_connect_check)
+
+        # A polling interval is a tuning knob, not a setting to read on the
+        # way past; it stays folded until asked for.
+        self._advanced_expanded = False
+        self.advanced_btn = QPushButton("Show advanced")
+        self.advanced_btn.clicked.connect(self._toggle_advanced)
+        advanced_row = QHBoxLayout()
+        advanced_row.addWidget(self.advanced_btn)
+        advanced_row.addStretch()
+        server_layout.addRow(advanced_row)
+
+        self.reconnect_spin = QSpinBox()
+        self.reconnect_spin.setRange(
+            MIN_RECONNECT_INTERVAL_MS // 1000, MAX_RECONNECT_INTERVAL_MS // 1000
+        )
+        self.reconnect_spin.setSingleStep(1)
+        self.reconnect_spin.setSuffix(" s")
+        server_layout.addRow("Reconnect interval:", self.reconnect_spin)
+        server_layout.setRowVisible(self.reconnect_spin, False)
 
         layout.addWidget(server_group)
 
@@ -370,9 +392,7 @@ class SettingsWindow(QDialog):
             self.plugins_layout.addWidget(plugin_widget)
 
         # Separator
-        separator = QFrame()
-        separator.setFrameShape(QFrame.Shape.HLine)
-        self.plugins_layout.addWidget(separator)
+        self.plugins_layout.addWidget(self._separator())
 
         # Tools section
         self.plugins_layout.addWidget(self._section_label("Tools"))
@@ -497,7 +517,12 @@ class SettingsWindow(QDialog):
         self._on_backend_enabled_toggled(
             self.backend_enabled_check.isChecked()
         )
-        self.reconnect_spin.setValue(self.config_manager.get("reconnect_interval", DEFAULT_RECONNECT_INTERVAL_MS))
+        # The config stores milliseconds; the field speaks seconds. setValue
+        # clamps a stale value into the field's range.
+        reconnect_ms = self.config_manager.get(
+            "reconnect_interval", DEFAULT_RECONNECT_INTERVAL_MS
+        )
+        self.reconnect_spin.setValue(round(reconnect_ms / 1000))
 
         log_level = self.config_manager.get("log_level", "INFO")
         index = self.log_level_combo.findText(log_level)
@@ -556,25 +581,37 @@ class SettingsWindow(QDialog):
 
         return True, ""
 
-    def _save_settings(self) -> None:
-        """Save settings from the UI with validation."""
-        # Validate server URL
+    def _validated_connection_fields(self) -> tuple[str, str] | None:
+        """Validate the credentials the way Save validates them.
+
+        Save and Link share this, so the two cannot disagree about what a
+        usable URL or key is. Returns None after telling the user what is
+        wrong.
+        """
         server_url = self.server_url_edit.text().strip()
         valid, error = self._validate_server_url(server_url)
         if not valid:
             QMessageBox.warning(self, "Validation Error", error)
             self.tabs.setCurrentIndex(0)  # Switch to General tab
             self.server_url_edit.setFocus()
-            return
+            return None
 
-        # Validate device key
         device_key = self.device_key_edit.text().strip()
         valid, error = self._validate_device_key(device_key)
         if not valid:
             QMessageBox.warning(self, "Validation Error", error)
             self.tabs.setCurrentIndex(0)  # Switch to General tab
             self.device_key_edit.setFocus()
+            return None
+
+        return server_url, device_key
+
+    def _save_settings(self) -> None:
+        """Save settings from the UI with validation."""
+        fields = self._validated_connection_fields()
+        if fields is None:
             return
+        server_url, device_key = fields
 
         # Save general settings
         credentials_changed = (
@@ -589,7 +626,9 @@ class SettingsWindow(QDialog):
             # not linked, even though the old link still exists on the server.
             self.config_manager.set("device_linked", False)
         self.config_manager.set("auto_connect", self.auto_connect_check.isChecked())
-        self.config_manager.set("reconnect_interval", self.reconnect_spin.value())
+        self.config_manager.set(
+            "reconnect_interval", self.reconnect_spin.value() * 1000
+        )
         self.config_manager.set("log_level", self.log_level_combo.currentText())
         self.config_manager.set(
             "backend",
@@ -668,14 +707,36 @@ class SettingsWindow(QDialog):
             return
         self._update_link_status()
 
+    def _link_status_text(self) -> str:
+        """Name the server, not just the fact of a link."""
+        host = urlparse(self.server_url_edit.text().strip()).netloc
+        return f"Linked to {host}" if host else "Linked"
+
     def _update_link_status(self) -> None:
         """Update the link status display."""
         if self._is_linked():
-            self._set_link_status("Linked", "success")
+            self._set_link_status(self._link_status_text(), "success")
             self.link_btn.setText("Unlink Device")
         else:
-            self._set_link_status("Not linked", "muted")
+            self._set_link_status("Not linked yet", "muted")
             self.link_btn.setText("Link Device")
+
+    def _toggle_advanced(self) -> None:
+        """Reveal the tuning knobs — setup should not carry them."""
+        self._advanced_expanded = not self._advanced_expanded
+        self.advanced_btn.setText(
+            "Hide advanced" if self._advanced_expanded else "Show advanced"
+        )
+        self._server_layout.setRowVisible(
+            self.reconnect_spin, self._advanced_expanded
+        )
+
+    @staticmethod
+    def _separator() -> QFrame:
+        """A hairline that separates blocks inside a group."""
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        return line
 
     @staticmethod
     def _set_form_field_enabled(
@@ -698,6 +759,7 @@ class SettingsWindow(QDialog):
             self._set_form_field_enabled(self._server_layout, widget, enabled)
         self.link_btn.setEnabled(enabled)
         self.link_status_label.setEnabled(enabled)
+        self.advanced_btn.setEnabled(enabled)
 
     def _on_mcp_enabled_toggled(self, enabled: bool) -> None:
         """The port and endpoint only matter while the MCP server is enabled."""
@@ -765,16 +827,18 @@ class SettingsWindow(QDialog):
             self._do_link_device()
 
     def _do_link_device(self) -> None:
-        """Perform the device linking operation."""
-        server_url = self.server_url_edit.text().strip()
-        device_key = self.device_key_edit.text().strip()
+        """Link the device with the values shown in the fields.
 
-        if not server_url:
-            QMessageBox.warning(self, "Link Device", "Please enter Server URL first.")
+        The fields are validated exactly as Save validates them: a link made
+        with a URL Save would reject could only fail later, on the server.
+        """
+        fields = self._validated_connection_fields()
+        if fields is None:
             return
+        server_url, device_key = fields
 
         if not device_key:
-            QMessageBox.warning(self, "Link Device", "Please enter the app key first.")
+            QMessageBox.warning(self, "Link Device", "Enter the app key first.")
             return
 
         # Update UI to show linking in progress

@@ -297,7 +297,7 @@ class TestSettingsLayout:
         server_group = next(
             group
             for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "Server Connection"
+            if group.title() == "AgiMate connection"
         )
         first_field = server_group.layout().itemAt(
             0, QFormLayout.ItemRole.FieldRole
@@ -353,7 +353,7 @@ class TestSettingsLayout:
             server_group = next(
                 group
                 for group in settings_window.general_tab.findChildren(QGroupBox)
-                if group.title() == "Server Connection"
+                if group.title() == "AgiMate connection"
             )
             assert server_group.height() >= server_group.minimumSizeHint().height()
         finally:
@@ -378,7 +378,7 @@ class TestSpacing:
             ).x()
 
             for index, title in (
-                (0, "Server Connection"),
+                (0, "AgiMate connection"),
                 (1, "MCP Server (Streamable HTTP)"),
                 (3, "Device Information"),
             ):
@@ -417,7 +417,7 @@ class TestSpacing:
         server = next(
             group
             for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "Server Connection"
+            if group.title() == "AgiMate connection"
         )
         logging = next(
             group
@@ -433,7 +433,7 @@ class TestSpacing:
         server = next(
             group
             for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "Server Connection"
+            if group.title() == "AgiMate connection"
         )
 
         assert server.layout().contentsMargins().left() == 0
@@ -562,7 +562,9 @@ class TestSettingsLinkDevice:
 class TestLinkStateFollowsTheFields:
     """A link belongs to the credentials it was made with."""
 
-    def _linked_window(self, window, url="http://saved", key="saved-key-1234"):
+    def _linked_window(
+        self, window, url="https://api.agimate.io", key="saved-key-1234"
+    ):
         window.config_manager.set("server_url", url)
         window.config_manager.set("device_key", key)
         window.config_manager.set("device_linked", True)
@@ -570,12 +572,14 @@ class TestLinkStateFollowsTheFields:
 
     def test_editing_the_url_offers_linking_again(self, settings_window):
         self._linked_window(settings_window)
-        assert settings_window.link_status_label.text() == "Linked"
+        assert settings_window.link_status_label.text() == (
+            "Linked to api.agimate.io"
+        )
         assert settings_window.link_btn.text() == "Unlink Device"
 
         settings_window.server_url_edit.setText("http://other")
 
-        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_status_label.text() == "Not linked yet"
         assert settings_window.link_btn.text() == "Link Device"
         assert settings_window.link_btn.isEnabled() is True
 
@@ -584,17 +588,26 @@ class TestLinkStateFollowsTheFields:
 
         settings_window.device_key_edit.setText("another-key-1234")
 
-        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_status_label.text() == "Not linked yet"
         assert settings_window.link_btn.text() == "Link Device"
 
     def test_restoring_the_saved_values_shows_linked_again(self, settings_window):
         self._linked_window(settings_window)
 
         settings_window.server_url_edit.setText("http://other")
-        settings_window.server_url_edit.setText("http://saved")
+        settings_window.server_url_edit.setText("https://api.agimate.io")
 
-        assert settings_window.link_status_label.text() == "Linked"
+        assert settings_window.link_status_label.text() == (
+            "Linked to api.agimate.io"
+        )
         assert settings_window.link_btn.text() == "Unlink Device"
+
+    def test_saved_link_names_its_server(self, settings_window):
+        self._linked_window(settings_window, url="https://api.example.com")
+
+        assert settings_window.link_status_label.text() == (
+            "Linked to api.example.com"
+        )
 
     def test_clicking_after_an_edit_links_instead_of_unlinking(self, settings_window):
         self._linked_window(settings_window)
@@ -622,7 +635,7 @@ class TestLinkStateFollowsTheFields:
 
         assert settings_window.config_manager.get("server_url") == "http://other"
         assert settings_window.config_manager.get("device_linked") is False
-        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_status_label.text() == "Not linked yet"
         assert settings_window.link_btn.text() == "Link Device"
 
     def test_saving_unchanged_credentials_keeps_the_linked_flag(self, settings_window):
@@ -631,7 +644,84 @@ class TestLinkStateFollowsTheFields:
         settings_window._save_settings()
 
         assert settings_window.config_manager.get("device_linked") is True
-        assert settings_window.link_status_label.text() == "Linked"
+        assert settings_window.link_status_label.text() == (
+            "Linked to api.agimate.io"
+        )
+
+
+class TestConnectionForm:
+    """The connection block says one thing per row, and validates one way."""
+
+    def test_link_validates_the_url_before_talking_to_the_server(
+        self, settings_window
+    ):
+        settings_window.server_url_edit.setText("not-a-url")
+        settings_window.device_key_edit.setText("valid_device_key_12345")
+
+        with (
+            patch("ui.settings.QMessageBox.warning") as warning,
+            patch("ui.settings.ServerClient") as client,
+        ):
+            settings_window._do_link_device()
+
+        warning.assert_called_once()
+        assert "Validation Error" in warning.call_args[0][1]
+        client.assert_not_called()
+
+    def test_link_validates_the_key_before_talking_to_the_server(
+        self, settings_window
+    ):
+        settings_window.server_url_edit.setText("http://localhost:8080")
+        settings_window.device_key_edit.setText("short")
+
+        with (
+            patch("ui.settings.QMessageBox.warning") as warning,
+            patch("ui.settings.ServerClient") as client,
+        ):
+            settings_window._do_link_device()
+
+        warning.assert_called_once()
+        client.assert_not_called()
+
+    def test_reconnect_interval_is_read_in_seconds(self, settings_window):
+        settings_window.config_manager.set("reconnect_interval", 5000)
+        settings_window._load_settings()
+
+        assert settings_window.reconnect_spin.value() == 5
+        assert settings_window.reconnect_spin.suffix() == " s"
+
+    def test_reconnect_interval_is_saved_in_milliseconds(self, settings_window):
+        settings_window.config_manager.set(
+            "server_url", "https://api.agimate.io"
+        )
+        settings_window.config_manager.set("device_key", "saved-key-1234")
+        settings_window._load_settings()
+        settings_window.reconnect_spin.setValue(12)
+
+        settings_window._save_settings()
+
+        assert settings_window.config_manager.get("reconnect_interval") == 12000
+
+    def test_advanced_reveals_the_reconnect_interval(self, settings_window):
+        layout = settings_window._server_layout
+        assert layout.isRowVisible(settings_window.reconnect_spin) is False
+        assert settings_window.advanced_btn.text() == "Show advanced"
+
+        settings_window._toggle_advanced()
+
+        assert layout.isRowVisible(settings_window.reconnect_spin) is True
+        assert settings_window.advanced_btn.text() == "Hide advanced"
+
+        settings_window._toggle_advanced()
+
+        assert layout.isRowVisible(settings_window.reconnect_spin) is False
+        assert settings_window.advanced_btn.text() == "Show advanced"
+
+    def test_connection_copy_names_the_product(self, settings_window):
+        assert settings_window.backend_enabled_check.text() == "Connect to AgiMate"
+        assert settings_window.auto_connect_check.text() == (
+            "Connect automatically on startup"
+        )
 
 
 class TestPluginConfigApply:
