@@ -1624,10 +1624,10 @@ class TestLinkDeviceDeclaration:
             device_key="test-key",
             device_id="device-123",
         )
-        app = {"code": "desktop", "title": "AgiMate Desktop", "version": "1.4.2"}
+        app = {"code": "desktop", "title": "AgiMate Connector Desktop", "version": "1.4.2"}
         skills = {
             "default": {
-                "title": "AgiMate Desktop",
+                "title": "AgiMate Connector Desktop",
                 "description": "Screenshots and local actions",
                 "body": "# Skill\n",
                 "starters": ["Take a screenshot"],

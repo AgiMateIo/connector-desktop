@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build script for Agimate Desktop."""
+"""Build script for AgiMate Connector Desktop."""
 
 import subprocess
 import sys
@@ -44,7 +44,7 @@ def build():
 
     icons()
 
-    print("Building Agimate Desktop...")
+    print("Building AgiMate Connector Desktop...")
 
     result = subprocess.run(
         [sys.executable, '-m', 'PyInstaller', str(spec_file), '--noconfirm'],

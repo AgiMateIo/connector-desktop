@@ -1,4 +1,4 @@
-"""UI module for Agimate Desktop."""
+"""UI module for AgiMate Connector Desktop."""
 
 from .tray import TrayManager, NotificationType
 from .settings import SettingsWindow

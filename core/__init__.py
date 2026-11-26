@@ -1,4 +1,4 @@
-"""Core module for Agimate Desktop."""
+"""Core module for AgiMate Connector Desktop."""
 
 from .plugin_base import (
     TrayMenuItem,

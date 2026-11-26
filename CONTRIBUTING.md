@@ -1,4 +1,4 @@
-# Contributing to AgiMate Desktop
+# Contributing to AgiMate Connector Desktop
 
 Thanks for taking the time. Issues and pull requests are welcome.
 

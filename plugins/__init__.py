@@ -1,1 +1,1 @@
-"""Plugins package for Agimate Desktop."""
+"""Plugins package for AgiMate Connector Desktop."""

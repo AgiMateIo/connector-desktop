@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec file for Agimate Desktop."""
+"""PyInstaller spec file for AgiMate Connector Desktop."""
 
 import re
 import sys

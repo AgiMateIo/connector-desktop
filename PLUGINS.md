@@ -1,6 +1,6 @@
 # Plugin Development Guide
 
-This guide explains how to create new plugins for Agimate Desktop.
+This guide explains how to create new plugins for AgiMate Connector Desktop.
 
 ## Table of Contents
 
@@ -16,7 +16,7 @@ This guide explains how to create new plugins for Agimate Desktop.
 
 ## Plugin Architecture
 
-Plugins are dynamically loaded Python modules that extend Agimate Desktop functionality:
+Plugins are dynamically loaded Python modules that extend AgiMate Connector Desktop functionality:
 
 ```
 plugins/

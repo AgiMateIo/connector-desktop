@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for Agimate Desktop tests."""
+"""Shared pytest fixtures for AgiMate Connector Desktop tests."""
 
 import pytest
 from pathlib import Path

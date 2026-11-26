@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Main entry point for Agimate Desktop.
+"""Main entry point for AgiMate Connector Desktop.
 
 Uses dependency injection architecture with EventBus for decoupled communication.
 """
@@ -17,6 +17,7 @@ if not getattr(sys, 'frozen', False):
 from PySide6.QtWidgets import QApplication
 from qasync import QEventLoop
 
+from core.constants import APP_NAME
 from core.di_container import ContainerBuilder
 from core.application import Application
 from ui import branding
@@ -57,7 +58,7 @@ def main():
     # Create Qt application
     app = QApplication(sys.argv)
     _hide_from_dock()
-    app.setApplicationName("Agimate Desktop")
+    app.setApplicationName(APP_NAME)
     app.setOrganizationName("AgiMate")
     app.setQuitOnLastWindowClosed(False)
 

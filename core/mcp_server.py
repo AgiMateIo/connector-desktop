@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 import uvicorn
 
+from .constants import APP_NAME
+
 if TYPE_CHECKING:
     from core.plugin_manager import PluginManager
     from core.plugin_base import PluginEvent
@@ -64,7 +66,7 @@ class MCPServerManager:
         from mcp.server.fastmcp import FastMCP
 
         mcp = FastMCP(
-            name="Agimate Desktop",
+            name=APP_NAME,
             instructions=(
                 "This MCP server exposes tools installed on the local desktop agent. "
                 "Use get_pending_triggers to receive trigger events emitted by the agent."

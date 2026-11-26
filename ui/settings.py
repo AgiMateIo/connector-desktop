@@ -1,4 +1,4 @@
-"""Settings window for Agimate Desktop."""
+"""Settings window for AgiMate Connector Desktop."""
 
 import asyncio
 import json
@@ -32,6 +32,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from urllib.parse import urlparse
 
 from core.constants import (
+    APP_NAME,
     APP_VERSION,
     DEFAULT_SERVER_URL,
     DEFAULT_RECONNECT_INTERVAL_MS,
@@ -71,7 +72,7 @@ class SettingsWindow(QDialog):
 
         self._theme = branding.current_theme()
 
-        self.setWindowTitle("Agimate Desktop - Settings")
+        self.setWindowTitle(f"{APP_NAME} - Settings")
         self.setMinimumSize(600, 480)
         self.resize(680, 640)
         self.setWindowFlags(
@@ -114,7 +115,7 @@ class SettingsWindow(QDialog):
         names = QVBoxLayout()
         names.setSpacing(0)
 
-        title = QLabel("Agimate Desktop")
+        title = QLabel(APP_NAME)
         title.setStyleSheet(
             f"font-size: {branding.Type.HEADING_PX}px;"
             f"font-weight: {branding.Type.WEIGHT_SEMIBOLD};"

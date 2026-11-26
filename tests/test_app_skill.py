@@ -40,7 +40,7 @@ def _patch_body(monkeypatch, path):
 def test_build_app_block_uses_desktop_identity():
     assert build_app_block() == {
         "code": "desktop",
-        "title": "AgiMate Desktop",
+        "title": "AgiMate Connector Desktop",
         "version": APP_VERSION,
     }
 
@@ -55,7 +55,7 @@ def test_skills_map_has_one_entry_per_declaration():
 def test_default_skill_is_the_general_map_of_the_connector():
     block = build_skills_block()[DEFAULT_SKILL_KEY]
     assert set(block) == {"title", "description", "body", "starters", "language"}
-    assert block["title"] == "AgiMate Desktop"
+    assert block["title"] == "AgiMate Connector Desktop"
     assert block["language"] == "EN"
     assert block["starters"]
     assert block["description"].strip()

@@ -1,4 +1,4 @@
-# AgiMate Desktop
+# AgiMate Connector Desktop
 
 This connector acts on the user's computer. Everything it can do is a tool:
 screenshots, windows and applications, notifications, speech, files and

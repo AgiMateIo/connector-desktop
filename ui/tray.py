@@ -1,4 +1,4 @@
-"""System tray manager for Agimate Desktop."""
+"""System tray manager for AgiMate Connector Desktop."""
 
 import logging
 import platform
@@ -13,6 +13,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtCore import Qt, Signal, QObject
 
 from core.constants import (
+    APP_NAME,
     DEFAULT_NOTIFICATION_DURATION_MS,
     PLATFORM_MACOS,
     PLATFORM_LINUX,
@@ -82,7 +83,7 @@ class TrayManager:
         self._build_menu()
 
         self._tray_icon.setContextMenu(self._menu)
-        self._tray_icon.setToolTip("Agimate Desktop")
+        self._tray_icon.setToolTip(APP_NAME)
 
         # If EventBus is provided, publish events when signals are emitted
         if self._event_bus:
@@ -218,10 +219,10 @@ class TrayManager:
 
         # Update tooltip
         tooltip_map = {
-            ConnectionStatus.CONNECTING: "Agimate Desktop - Connecting...",
-            ConnectionStatus.CONNECTED: "Agimate Desktop - Connected",
-            ConnectionStatus.DISCONNECTED: "Agimate Desktop - Disconnected",
-            ConnectionStatus.ERROR: "Agimate Desktop - Error",
+            ConnectionStatus.CONNECTING: f"{APP_NAME} - Connecting...",
+            ConnectionStatus.CONNECTED: f"{APP_NAME} - Connected",
+            ConnectionStatus.DISCONNECTED: f"{APP_NAME} - Disconnected",
+            ConnectionStatus.ERROR: f"{APP_NAME} - Error",
         }
         self._tray_icon.setToolTip(tooltip_map[status])
 
@@ -396,7 +397,7 @@ class TrayManager:
         """Show a native Linux notification using notify-send."""
         try:
             subprocess.run(
-                ["notify-send", title, message, "-a", "Agimate Desktop"],
+                ["notify-send", title, message, "-a", APP_NAME],
                 check=True,
                 capture_output=True,
                 timeout=SUBPROCESS_TIMEOUT
@@ -432,7 +433,7 @@ class TrayManager:
                 $xml.GetElementsByTagName("text")[0].AppendChild($xml.CreateTextNode("{title}")) | Out-Null
                 $xml.GetElementsByTagName("text")[1].AppendChild($xml.CreateTextNode("{message}")) | Out-Null
                 $toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
-                [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("Agimate Desktop").Show($toast)
+                [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("{APP_NAME}").Show($toast)
                 '''
                 subprocess.run(
                     ["powershell", "-Command", ps_script],

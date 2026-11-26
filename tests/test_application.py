@@ -1027,7 +1027,7 @@ class TestConnectWithLinking:
         kwargs = mock_dependencies["server_client"].link_device.call_args.kwargs
         assert kwargs["app"] == {
             "code": "desktop",
-            "title": "AgiMate Desktop",
+            "title": "AgiMate Connector Desktop",
             "version": APP_VERSION,
         }
         assert kwargs["skills"]["default"]["description"].strip()

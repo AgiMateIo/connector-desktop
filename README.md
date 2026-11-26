@@ -1,4 +1,4 @@
-# Agimate Desktop
+# AgiMate Connector Desktop
 
 Cross-platform system tray agent with plugin architecture for triggers and tools.
 
@@ -15,7 +15,7 @@ Cross-platform system tray agent with plugin architecture for triggers and tools
 
 ## Architecture
 
-Agimate Desktop uses modern software architecture patterns:
+AgiMate Connector Desktop uses modern software architecture patterns:
 
 - **Dependency Injection** - Components receive dependencies via constructor
 - **EventBus** - Pub/sub pattern for decoupled communication
