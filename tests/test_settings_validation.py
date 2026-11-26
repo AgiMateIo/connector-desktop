@@ -559,6 +559,81 @@ class TestSettingsLinkDevice:
         assert linked == []
 
 
+class TestLinkStateFollowsTheFields:
+    """A link belongs to the credentials it was made with."""
+
+    def _linked_window(self, window, url="http://saved", key="saved-key-1234"):
+        window.config_manager.set("server_url", url)
+        window.config_manager.set("device_key", key)
+        window.config_manager.set("device_linked", True)
+        window._load_settings()
+
+    def test_editing_the_url_offers_linking_again(self, settings_window):
+        self._linked_window(settings_window)
+        assert settings_window.link_status_label.text() == "Linked"
+        assert settings_window.link_btn.text() == "Unlink Device"
+
+        settings_window.server_url_edit.setText("http://other")
+
+        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_btn.text() == "Link Device"
+        assert settings_window.link_btn.isEnabled() is True
+
+    def test_editing_the_key_offers_linking_again(self, settings_window):
+        self._linked_window(settings_window)
+
+        settings_window.device_key_edit.setText("another-key-1234")
+
+        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_btn.text() == "Link Device"
+
+    def test_restoring_the_saved_values_shows_linked_again(self, settings_window):
+        self._linked_window(settings_window)
+
+        settings_window.server_url_edit.setText("http://other")
+        settings_window.server_url_edit.setText("http://saved")
+
+        assert settings_window.link_status_label.text() == "Linked"
+        assert settings_window.link_btn.text() == "Unlink Device"
+
+    def test_clicking_after_an_edit_links_instead_of_unlinking(self, settings_window):
+        self._linked_window(settings_window)
+        settings_window.device_key_edit.setText("another-key-1234")
+
+        with patch.object(settings_window, "_do_link_device") as do_link:
+            settings_window._on_link_device()
+
+        do_link.assert_called_once()
+
+    def test_clicking_while_linked_still_unlinks(self, settings_window):
+        self._linked_window(settings_window)
+
+        with patch.object(settings_window, "_do_link_device") as do_link:
+            settings_window._on_link_device()
+
+        do_link.assert_not_called()
+        assert settings_window.config_manager.get("device_linked") is False
+
+    def test_saving_changed_credentials_clears_the_linked_flag(self, settings_window):
+        self._linked_window(settings_window)
+        settings_window.server_url_edit.setText("http://other")
+
+        settings_window._save_settings()
+
+        assert settings_window.config_manager.get("server_url") == "http://other"
+        assert settings_window.config_manager.get("device_linked") is False
+        assert settings_window.link_status_label.text() == "Not linked"
+        assert settings_window.link_btn.text() == "Link Device"
+
+    def test_saving_unchanged_credentials_keeps_the_linked_flag(self, settings_window):
+        self._linked_window(settings_window)
+
+        settings_window._save_settings()
+
+        assert settings_window.config_manager.get("device_linked") is True
+        assert settings_window.link_status_label.text() == "Linked"
+
+
 class TestPluginConfigApply:
     """A plugin switch must reach the running plugin, not just the JSON file."""
 

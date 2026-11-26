@@ -228,6 +228,11 @@ class SettingsWindow(QDialog):
         )
         server_layout.addRow("App Key:", self.device_key_edit)
 
+        # A link belongs to the values it was made with: editing either field
+        # re-derives the state so the button offers linking again.
+        self.server_url_edit.textChanged.connect(self._on_connection_field_changed)
+        self.device_key_edit.textChanged.connect(self._on_connection_field_changed)
+
         self.auto_connect_check = QCheckBox("Auto-connect on startup")
         server_layout.addRow("", self.auto_connect_check)
 
@@ -566,8 +571,17 @@ class SettingsWindow(QDialog):
             return
 
         # Save general settings
+        credentials_changed = (
+            server_url != str(self.config_manager.get("server_url", "")).strip()
+            or device_key != str(self.config_manager.get("device_key", "")).strip()
+        )
         self.config_manager.set("server_url", server_url)
         self.config_manager.set("device_key", device_key)
+        if credentials_changed:
+            # The stored link was made with the previous values. Application
+            # links the new ones on its next connect; until then the device is
+            # not linked, even though the old link still exists on the server.
+            self.config_manager.set("device_linked", False)
         self.config_manager.set("auto_connect", self.auto_connect_check.isChecked())
         self.config_manager.set("reconnect_interval", self.reconnect_spin.value())
         self.config_manager.set("log_level", self.log_level_combo.currentText())
@@ -590,6 +604,7 @@ class SettingsWindow(QDialog):
             widget.save_config()
 
         logger.info("Settings saved")
+        self._update_link_status()
         self.settings_changed.emit()
 
     def _set_link_status(self, text: str, status: str) -> None:
@@ -604,10 +619,32 @@ class SettingsWindow(QDialog):
             f"color: {branding.status_color(self._theme, status)}; font-weight: {weight};"
         )
 
+    def _is_linked(self) -> bool:
+        """Whether the credentials shown in the fields are the linked ones.
+
+        The stored flag only says that some link succeeded. Once the URL or
+        the key is edited, the fields no longer describe that device, so the
+        status has to fall back to "not linked" and offer linking again.
+        """
+        if not self.config_manager.get("device_linked", False):
+            return False
+        saved_url = str(self.config_manager.get("server_url", "")).strip()
+        saved_key = str(self.config_manager.get("device_key", "")).strip()
+        return (
+            self.server_url_edit.text().strip() == saved_url
+            and self.device_key_edit.text().strip() == saved_key
+        )
+
+    def _on_connection_field_changed(self, _text: str = "") -> None:
+        """Re-derive the link state while the credentials are being edited."""
+        if not self.link_btn.isEnabled():
+            # A link is in flight and owns the status line.
+            return
+        self._update_link_status()
+
     def _update_link_status(self) -> None:
         """Update the link status display."""
-        is_linked = self.config_manager.get("device_linked", False)
-        if is_linked:
+        if self._is_linked():
             self._set_link_status("Linked", "success")
             self.link_btn.setText("Unlink Device")
         else:
@@ -686,10 +723,12 @@ class SettingsWindow(QDialog):
         return QIcon(pixmap)
 
     def _on_link_device(self) -> None:
-        """Handle link/unlink device button click."""
-        is_linked = self.config_manager.get("device_linked", False)
+        """Handle link/unlink device button click.
 
-        if is_linked:
+        The button follows the fields, not the stored flag: after a URL or key
+        edit it links the new values instead of unlinking the old device.
+        """
+        if self._is_linked():
             # Unlink device
             self.config_manager.set("device_linked", False)
             self.config_manager.save()
