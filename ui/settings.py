@@ -206,7 +206,9 @@ class SettingsWindow(QDialog):
         server_layout.setVerticalSpacing(8)
         server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        self.backend_enabled_check = ToggleSwitch("Connect to AgiMate", self._theme)
+        self.backend_enabled_check = ToggleSwitch(
+            "AgiMate connection", self._theme
+        )
         self.backend_enabled_check.toggled.connect(
             self._on_backend_enabled_toggled
         )
@@ -306,17 +308,24 @@ class SettingsWindow(QDialog):
         layout.setContentsMargins(0, 12, 0, 0)
         layout.setSpacing(12)
 
-        # MCP Server group
-        mcp_group = QGroupBox("MCP Server (Streamable HTTP)")
+        # MCP Server group. Like the connection card, the first row is the
+        # card's header: the switch governs the rest, so it carries the name
+        # that used to sit as a caption above the frame.
+        mcp_group = QGroupBox()
+        mcp_group.setObjectName("mcpGroup")
+        mcp_group.setProperty("plain", True)
         mcp_layout = QFormLayout(mcp_group)
         self._mcp_layout = mcp_layout
         mcp_layout.setContentsMargins(0, 0, 0, 0)
         mcp_layout.setVerticalSpacing(8)
         mcp_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
-        self.mcp_enabled_check = ToggleSwitch("Enable MCP server", self._theme)
+        self.mcp_enabled_check = ToggleSwitch(
+            "MCP server (Streamable HTTP)", self._theme
+        )
         self.mcp_enabled_check.toggled.connect(self._on_mcp_enabled_toggled)
         mcp_layout.addRow(self.mcp_enabled_check)
+        mcp_layout.addRow(self._separator())
 
         self.mcp_port_spin = QSpinBox()
         self.mcp_port_spin.setRange(1024, 65535)
@@ -469,10 +478,12 @@ class SettingsWindow(QDialog):
 
         platform_edit = QLineEdit(self.device_info.get_platform())
         platform_edit.setReadOnly(True)
+        branding.mono(platform_edit)
         info_layout.addRow("Platform:", platform_edit)
 
         hostname_edit = QLineEdit(self.device_info.get_hostname())
         hostname_edit.setReadOnly(True)
+        branding.mono(hostname_edit)
         info_layout.addRow("Hostname:", hostname_edit)
 
         layout.addWidget(info_group)

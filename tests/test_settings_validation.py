@@ -230,24 +230,20 @@ class TestSettingsLayout:
         assert settings_window.general_tab.isAncestorOf(check) is True
         assert settings_window.mcp_tab.isAncestorOf(check) is False
 
-    def test_mcp_tab_has_only_the_mcp_group(self, settings_window):
+    def test_mcp_tab_has_only_the_mcp_card(self, settings_window):
         from PySide6.QtWidgets import QGroupBox
 
-        titles = [
-            group.title()
-            for group in settings_window.mcp_tab.findChildren(QGroupBox)
-        ]
-        assert titles == ["MCP Server (Streamable HTTP)"]
+        groups = settings_window.mcp_tab.findChildren(QGroupBox)
+        assert len(groups) == 1
+        assert groups[0].objectName() == "mcpGroup"
+        # The switch's label is the card's name; there is no caption above it.
+        assert groups[0].title() == ""
 
     def test_mcp_switch_is_the_first_mcp_row(self, settings_window):
         from PySide6.QtWidgets import QFormLayout, QGroupBox
 
-        mcp_group = next(
-            group
-            for group in settings_window.mcp_tab.findChildren(QGroupBox)
-            if group.title() == "MCP Server (Streamable HTTP)"
-        )
-        # Spanning first row, like the backend switch.
+        mcp_group = settings_window.mcp_tab.findChild(QGroupBox, "mcpGroup")
+        # Spanning first row, like the connection card's header.
         assert (
             mcp_group.layout().itemAt(0, QFormLayout.ItemRole.SpanningRole)
             is not None
@@ -383,11 +379,7 @@ class TestSpacing:
                 ),
                 (
                     1,
-                    lambda tab: next(
-                        group
-                        for group in tab.findChildren(QGroupBox)
-                        if group.title() == "MCP Server (Streamable HTTP)"
-                    ),
+                    lambda tab: tab.findChild(QGroupBox, "mcpGroup"),
                 ),
                 (
                     3,
@@ -719,8 +711,12 @@ class TestConnectionForm:
         )
         assert not hasattr(settings_window, "advanced_btn")
 
-    def test_connection_copy_names_the_product(self, settings_window):
-        assert settings_window.backend_enabled_check.text() == "Connect to AgiMate"
+    def test_switch_labels_name_their_feature(self, settings_window):
+        assert settings_window.backend_enabled_check.text() == "AgiMate connection"
+        assert (
+            settings_window.mcp_enabled_check.text()
+            == "MCP server (Streamable HTTP)"
+        )
         assert settings_window.auto_connect_check.text() == (
             "Connect automatically on startup"
         )
