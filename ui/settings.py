@@ -268,16 +268,8 @@ class SettingsWindow(QDialog):
         self.auto_connect_check = QCheckBox("Connect automatically on startup")
         server_layout.addRow(self.auto_connect_check)
 
-        # A polling interval is a tuning knob, not a setting to read on the
-        # way past; it stays folded until asked for.
-        self._advanced_expanded = False
-        self.advanced_btn = QPushButton("Show advanced")
-        self.advanced_btn.clicked.connect(self._toggle_advanced)
-        advanced_row = QHBoxLayout()
-        advanced_row.addWidget(self.advanced_btn)
-        advanced_row.addStretch()
-        server_layout.addRow(advanced_row)
-
+        # Milliseconds are an implementation unit; seconds are what a person
+        # would say, and setValue clamps a stale config value into range.
         self.reconnect_spin = QSpinBox()
         self.reconnect_spin.setRange(
             MIN_RECONNECT_INTERVAL_MS // 1000, MAX_RECONNECT_INTERVAL_MS // 1000
@@ -285,7 +277,6 @@ class SettingsWindow(QDialog):
         self.reconnect_spin.setSingleStep(1)
         self.reconnect_spin.setSuffix(" s")
         server_layout.addRow("Reconnect interval:", self.reconnect_spin)
-        server_layout.setRowVisible(self.reconnect_spin, False)
 
         layout.addWidget(server_group)
 
@@ -721,16 +712,6 @@ class SettingsWindow(QDialog):
             self._set_link_status("Not linked yet", "muted")
             self.link_btn.setText("Link Device")
 
-    def _toggle_advanced(self) -> None:
-        """Reveal the tuning knobs — setup should not carry them."""
-        self._advanced_expanded = not self._advanced_expanded
-        self.advanced_btn.setText(
-            "Hide advanced" if self._advanced_expanded else "Show advanced"
-        )
-        self._server_layout.setRowVisible(
-            self.reconnect_spin, self._advanced_expanded
-        )
-
     @staticmethod
     def _separator() -> QFrame:
         """A hairline that separates blocks inside a group."""
@@ -759,7 +740,6 @@ class SettingsWindow(QDialog):
             self._set_form_field_enabled(self._server_layout, widget, enabled)
         self.link_btn.setEnabled(enabled)
         self.link_status_label.setEnabled(enabled)
-        self.advanced_btn.setEnabled(enabled)
 
     def _on_mcp_enabled_toggled(self, enabled: bool) -> None:
         """The port and endpoint only matter while the MCP server is enabled."""

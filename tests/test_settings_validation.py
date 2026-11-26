@@ -702,20 +702,14 @@ class TestConnectionForm:
 
         assert settings_window.config_manager.get("reconnect_interval") == 12000
 
-    def test_advanced_reveals_the_reconnect_interval(self, settings_window):
-        layout = settings_window._server_layout
-        assert layout.isRowVisible(settings_window.reconnect_spin) is False
-        assert settings_window.advanced_btn.text() == "Show advanced"
-
-        settings_window._toggle_advanced()
-
-        assert layout.isRowVisible(settings_window.reconnect_spin) is True
-        assert settings_window.advanced_btn.text() == "Hide advanced"
-
-        settings_window._toggle_advanced()
-
-        assert layout.isRowVisible(settings_window.reconnect_spin) is False
-        assert settings_window.advanced_btn.text() == "Show advanced"
+    def test_reconnect_interval_is_visible_with_the_options(self, settings_window):
+        assert (
+            settings_window._server_layout.isRowVisible(
+                settings_window.reconnect_spin
+            )
+            is True
+        )
+        assert not hasattr(settings_window, "advanced_btn")
 
     def test_connection_copy_names_the_product(self, settings_window):
         assert settings_window.backend_enabled_check.text() == "Connect to AgiMate"
