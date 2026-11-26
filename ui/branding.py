@@ -562,6 +562,11 @@ def stylesheet(theme: Theme) -> str:
         padding: 16px 14px 14px;
         font-weight: {Type.WEIGHT_SEMIBOLD};
     }}
+    QGroupBox[plain="true"] {{
+        /* No caption above the frame: the control on its top edge is the
+           caption, so the frame starts at the widget's top. */
+        margin-top: 0;
+    }}
     QGroupBox::title {{
         subcontrol-origin: margin;
         subcontrol-position: top left;

@@ -194,22 +194,32 @@ class SettingsWindow(QDialog):
         layout.setContentsMargins(0, 12, 0, 12)
         layout.setSpacing(12)
 
-        # Server settings group. The title names the product, not the
-        # transport: "backend" and "Centrifugo" are implementation words.
-        server_group = QGroupBox("AgiMate connection")
-        server_layout = QFormLayout(server_group)
-        self._server_layout = server_layout
-        server_layout.setContentsMargins(0, 0, 0, 0)
-        server_layout.setVerticalSpacing(8)
-        server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-
+        # The switch takes the place of the card caption: it names the card
+        # and controls it, so a separate "AgiMate connection" line above the
+        # frame would only repeat it.
         self.backend_enabled_check = ToggleSwitch(
             "Connect to AgiMate", self._theme
         )
         self.backend_enabled_check.toggled.connect(
             self._on_backend_enabled_toggled
         )
-        server_layout.addRow(self.backend_enabled_check)
+        connection_row = QHBoxLayout()
+        connection_row.setContentsMargins(2, 0, 2, 0)
+        connection_row.addWidget(self.backend_enabled_check)
+        layout.addLayout(connection_row)
+        # The switch sits on the card's top edge, not above it: the negative
+        # spacer cancels the tab's row gap.
+        layout.addSpacing(-layout.spacing())
+
+        # Server settings group, drawn as a plain card under that switch.
+        server_group = QGroupBox()
+        server_group.setObjectName("connectionGroup")
+        server_group.setProperty("plain", True)
+        server_layout = QFormLayout(server_group)
+        self._server_layout = server_layout
+        server_layout.setContentsMargins(0, 0, 0, 0)
+        server_layout.setVerticalSpacing(8)
+        server_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
 
         # The URL and the key are machine values, so they are set in the mono
         # face — the same rule as the device id and endpoints elsewhere.

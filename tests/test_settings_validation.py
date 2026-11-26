@@ -291,18 +291,25 @@ class TestSettingsLayout:
         assert isinstance(settings_window.backend_enabled_check, ToggleSwitch)
         assert isinstance(settings_window.mcp_enabled_check, ToggleSwitch)
 
-    def test_backend_switch_is_the_first_server_row(self, settings_window):
-        from PySide6.QtWidgets import QFormLayout, QGroupBox
+    def test_backend_switch_captions_the_server_card(self, settings_window):
+        """The switch stands where the card caption used to be."""
+        from PySide6.QtWidgets import QGroupBox
 
-        server_group = next(
-            group
-            for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "AgiMate connection"
+        server_group = settings_window.general_tab.findChild(
+            QGroupBox, "connectionGroup"
         )
-        first_field = server_group.layout().itemAt(
-            0, QFormLayout.ItemRole.FieldRole
-        ).widget()
-        assert first_field is settings_window.backend_enabled_check
+        assert server_group is not None
+        assert server_group.title() == ""
+        assert (
+            server_group.isAncestorOf(settings_window.backend_enabled_check)
+            is False
+        )
+        assert (
+            settings_window.general_tab.isAncestorOf(
+                settings_window.backend_enabled_check
+            )
+            is True
+        )
 
     def test_backend_switch_disables_dependent_controls(self, settings_window):
         dependent = (
@@ -350,10 +357,8 @@ class TestSettingsLayout:
             settings_window.show()
             QApplication.processEvents()
 
-            server_group = next(
-                group
-                for group in settings_window.general_tab.findChildren(QGroupBox)
-                if group.title() == "AgiMate connection"
+            server_group = settings_window.general_tab.findChild(
+                QGroupBox, "connectionGroup"
             )
             assert server_group.height() >= server_group.minimumSizeHint().height()
         finally:
@@ -377,19 +382,32 @@ class TestSpacing:
                 settings_window, header.rect().topLeft()
             ).x()
 
-            for index, title in (
-                (0, "AgiMate connection"),
-                (1, "MCP Server (Streamable HTTP)"),
-                (3, "Device Information"),
+            for index, find_group in (
+                (
+                    0,
+                    lambda tab: tab.findChild(QGroupBox, "connectionGroup"),
+                ),
+                (
+                    1,
+                    lambda tab: next(
+                        group
+                        for group in tab.findChildren(QGroupBox)
+                        if group.title() == "MCP Server (Streamable HTTP)"
+                    ),
+                ),
+                (
+                    3,
+                    lambda tab: next(
+                        group
+                        for group in tab.findChildren(QGroupBox)
+                        if group.title() == "Device Information"
+                    ),
+                ),
             ):
                 settings_window.tabs.setCurrentIndex(index)
                 QApplication.processEvents()
                 tab = settings_window.tabs.currentWidget()
-                group = next(
-                    group
-                    for group in tab.findChildren(QGroupBox)
-                    if group.title() == title
-                )
+                group = find_group(tab)
                 assert (
                     group.mapTo(settings_window, group.rect().topLeft()).x()
                     == header_x
@@ -414,10 +432,8 @@ class TestSpacing:
         settings_window.tabs.setCurrentIndex(0)
         QApplication.processEvents()
 
-        server = next(
-            group
-            for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "AgiMate connection"
+        server = settings_window.general_tab.findChild(
+            QGroupBox, "connectionGroup"
         )
         logging = next(
             group
@@ -430,10 +446,8 @@ class TestSpacing:
     def test_form_uses_the_group_padding_only(self, settings_window):
         from PySide6.QtWidgets import QGroupBox
 
-        server = next(
-            group
-            for group in settings_window.general_tab.findChildren(QGroupBox)
-            if group.title() == "AgiMate connection"
+        server = settings_window.general_tab.findChild(
+            QGroupBox, "connectionGroup"
         )
 
         assert server.layout().contentsMargins().left() == 0
